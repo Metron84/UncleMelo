@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" width="1024" height="1024">
+  <defs>
+    <radialGradient id="bg" cx="50%" cy="18%" r="95%">
+      <stop offset="0%" stop-color="#4A3524"/>
+      <stop offset="55%" stop-color="#1E1610"/>
+      <stop offset="100%" stop-color="#0E0A07"/>
+    </radialGradient>
+    <linearGradient id="sand" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#F2E2C4"/>
+      <stop offset="100%" stop-color="#C9955A"/>
+    </linearGradient>
+  </defs>
+  <rect width="1024" height="1024" fill="url(#bg)"/>
+  <!-- outer U -->
+  <path d="M272 250 V540 A240 240 0 0 0 752 540 V250" fill="none" stroke="url(#sand)" stroke-width="64" stroke-linecap="round"/>
+  <!-- inner groove U -->
+  <path d="M372 340 V540 A140 140 0 0 0 652 540 V340" fill="none" stroke="#D9B07E" stroke-opacity="0.5" stroke-width="26" stroke-linecap="round"/>
+  <!-- spindle / note -->
+  <circle cx="512" cy="540" r="38" fill="#F2E2C4"/>
+</svg>
