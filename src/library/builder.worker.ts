@@ -2,6 +2,8 @@ import { parseBlob } from "music-metadata"
 import type { TagRead } from "./builder.ts"
 
 type InFile = { key: string; file: File }
+
+const largeFileBytes = 40 * 1024 * 1024
 type InMessage = { id: number; files: InFile[] }
 
 const scope = globalThis as unknown as {
@@ -23,7 +25,9 @@ async function readBatch(message: InMessage) {
 
 async function readFile(file: File): Promise<Omit<TagRead, "key">> {
   try {
-    const metadata = await parseBlob(file, { duration: true, skipCovers: false })
+    // Long files (podcasts) would be read end to end to measure duration; estimate it from the bitrate instead.
+    const large = file.size > largeFileBytes
+    const metadata = await parseBlob(file, { duration: !large, skipCovers: false })
     const year = yearOf(metadata.common.year, metadata.common.date)
     return {
       artist: metadata.common.artist?.trim() ?? "",
@@ -31,7 +35,7 @@ async function readFile(file: File): Promise<Omit<TagRead, "key">> {
       album: metadata.common.album?.trim() ?? "",
       year,
       genre: (metadata.common.genre ?? []).join(", "),
-      duration: positive(metadata.format.duration),
+      duration: positive(metadata.format.duration) || estimateDuration(file.size, metadata.format.bitrate),
       bitrate: positive(metadata.format.bitrate) || positive(metadata.format.overallBitrate),
       hasCover: (metadata.common.picture?.length ?? 0) > 0,
     }
@@ -50,4 +54,8 @@ function yearOf(year: number | undefined, date: string | undefined) {
 
 function positive(value: number | undefined) {
   return typeof value === "number" && Number.isFinite(value) && value > 0 ? value : 0
+}
+
+function estimateDuration(size: number, bitrate: number | undefined) {
+  return typeof bitrate === "number" && bitrate > 0 ? (size * 8) / bitrate : 0
 }

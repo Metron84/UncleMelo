@@ -354,7 +354,9 @@ async function tracksFromPhone(
       parsed = null
     }
   }
-  const matched = (parsed ?? []).flatMap((track) => {
+  // Without a fresh library file, keep the songs already in the library instead of re-reading them all.
+  const known = parsed ?? (await db.tracks.toArray())
+  const matched = known.flatMap((track) => {
     const path = storedLibraryPath(track.path, listed)
     if (!path) return []
     return [path === track.path ? track : { ...track, path }]
@@ -366,7 +368,9 @@ async function tracksFromPhone(
     return matched
   }
   if (missing.length === 0) return matched
-  const built = await buildLibrary(missing, [], onProgress, signal, 1)
+  // Reuse what was already read on earlier imports so only new files get their tags read.
+  const previous = await loadScanned()
+  const built = await buildLibrary(missing, previous, onProgress, signal)
   const tracks = [...matched, ...built.tracks]
   await saveBuiltLibrary(tracks, built.scanned)
   return tracks
