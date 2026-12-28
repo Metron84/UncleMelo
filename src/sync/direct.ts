@@ -1,5 +1,5 @@
 import { audioExtensions, type FileEntry } from "../library/builder.ts"
-import { db, saveImported } from "../library/db.ts"
+import { db, loadDirectory, saveImported } from "../library/db.ts"
 import { listPhoneFiles, openLibrarySink, type ByteSink } from "../library/phone.ts"
 import { tracksFromPhone } from "../app/useLibrary.ts"
 
@@ -20,13 +20,14 @@ export function localDescription(pc: RTCPeerConnection): Promise<string> {
   return new Promise((resolve, reject) => {
     const finish = () => { clearTimeout(timer); pc.removeEventListener("icegatheringstatechange", check); if (!pc.localDescription) reject(new Error("No connection details")); else resolve(JSON.stringify(pc.localDescription)) }
     const check = () => { if (pc.iceGatheringState === "complete") finish() }
-    const timer = window.setTimeout(finish, 12000)
+    const timer = window.setTimeout(() => { pc.removeEventListener("icegatheringstatechange", check); reject(new Error("Connection details timed out. Try again on the same Wi-Fi.")) }, 15000)
     pc.addEventListener("icegatheringstatechange", check)
     check()
   })
 }
 export function readCode(code: string, type: "offer" | "answer"): RTCSessionDescriptionInit {
   const data = JSON.parse(code.trim())
+  if (!data || typeof data !== "object") throw new Error("Wrong connection code")
   if (data.type !== type || typeof data.sdp !== "string" || data.sdp.length > 100000) throw new Error("Wrong connection code")
   return { type, sdp: data.sdp }
 }
@@ -41,7 +42,10 @@ export function mailbox(channel: RTCDataChannel, signal: AbortSignal) {
   async function next() {
     while (!queue.length) {
       if (signal.aborted || channel.readyState === "closed" || channel.readyState === "closing") throw new Error("Connection ended")
-      await new Promise<void>(resolve => { wake = resolve })
+      await new Promise<void>((resolve, reject) => {
+        const timer = window.setTimeout(() => { wake = undefined; reject(new Error("Connection timed out. Restart sync to continue.")) }, 120000)
+        wake = () => { clearTimeout(timer); resolve() }
+      })
       wake = undefined
     }
     if (signal.aborted) throw new Error("Transfer cancelled")
@@ -112,6 +116,7 @@ async function indexMusic(progress: Progress) {
   await db.settings.put({key:"phoneLibrary",value:true})
 }
 export async function receiveMusic(mail: Mail, signal: AbortSignal, progress: Progress) {
+  if (await loadDirectory()) throw new Error("This browser has a computer library. Receive on your phone instead.")
   await navigator.storage.persist?.().catch(() => false)
   await recoverPending()
   const existing = new Map((await listPhoneFiles()).map(f => [f.path,f.file.size]))
@@ -126,7 +131,7 @@ export async function receiveMusic(mail: Mail, signal: AbortSignal, progress: Pr
         progress(`Finished: ${count} new songs saved offline.`)
         return
       }
-      if (header.type !== "file" || !Number.isSafeInteger(header.size) || header.size <= 0) throw new Error("Invalid file header")
+      if (header.type !== "file" || typeof header.path !== "string" || header.path.length > 4096 || !Number.isSafeInteger(header.size) || header.size <= 0) throw new Error("Invalid file header")
       const path = safePath(header.path)
       const action = decision(existing.get(path),header.size)
       if (action !== "ready") { mail.send({type:action}); continue }
@@ -154,10 +159,11 @@ export async function receiveMusic(mail: Mail, signal: AbortSignal, progress: Pr
       mail.send({type:"done"})
       progress(`Saved ${count} songs · ${path.split("/").at(-1)}`)
     }
+    throw new Error("Transfer cancelled")
   } catch (error) {
     if (sink) { await sink.abort(); await db.settings.delete(pendingKey) }
     try { mail.send({type:"error",message:error instanceof Error ? error.message : "Transfer failed"}) } catch { /* disconnected */ }
-    await indexMusic(progress)
+    await indexMusic(progress).catch(() => undefined)
     throw error
   }
 }
