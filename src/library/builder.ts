@@ -1,3 +1,4 @@
+import { hiddenName } from "./names.ts"
 import type { TrackRecord } from "./types.ts"
 
 export const audioExtensions = new Set(["mp3", "m4a", "aac", "flac", "wav", "ogg"])
@@ -139,7 +140,7 @@ export function filesFromList(list: FileList | readonly File[]) {
   for (const file of list) {
     const relative = file.webkitRelativePath || file.name
     const parts = relative.split(/[/\\]/).filter(Boolean).map((part) => part.normalize("NFC"))
-    if (parts.some((part) => part.startsWith(".") || part === "_duplicates")) continue
+    if (parts.some(hiddenName)) continue
     const name = parts[parts.length - 1] ?? file.name
     if (!audioExtensions.has(extensionOf(name))) continue
     let path = parts.join("/")
@@ -279,7 +280,7 @@ async function walk(
   for await (const [rawName, handle] of directory.entries()) {
     if (signal.aborted) throw new ScanCancelled()
     const name = rawName.normalize("NFC")
-    if (name.startsWith(".") || name === "_duplicates") continue
+    if (hiddenName(name)) continue
     if (handle.kind === "directory") {
       const nextPrefix = prefix ? `${prefix}/${name}` : name
       await walk(handle, nextPrefix, collection ?? name, entries, signal)

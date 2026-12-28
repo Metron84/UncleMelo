@@ -1,68 +1,86 @@
-import { useEffect, useRef, useState } from "react"
+import { useEffect, useMemo, useRef, useState } from "react"
 import qrcode from "../sync/vendor/qrcode.mjs"
 import jsQR from "../sync/vendor/jsqr.mjs"
-import { encodePairing } from "../sync/pairing.ts"
+import { secretFrom } from "../sync/relay.ts"
 
-export function PairingQR({code}:{code:string}){
-  const [image,setImage]=useState("")
-  const [error,setError]=useState("")
-  useEffect(()=>{
-    let active=true
-    setImage("");setError("")
-    void encodePairing(code).then(encoded=>{
-      const qr=qrcode(0,"L")
-      qr.addData(encoded)
-      qr.make()
-      if(active)setImage(qr.createDataURL(6,24))
-    }).catch(()=>{if(active)setError("QR is unavailable. Use the private copy-and-paste code below.")})
-    return()=>{active=false}
-  },[code])
-  return image?<img src={image} width={360} height={360} className="mx-auto h-auto w-full max-w-[360px] rounded-xl bg-white" alt="Private device pairing QR code"/>:<p role="status" className="text-meta text-muted">{error||"Generating pairing QR…"}</p>
+export function PairingQR({ link }: { link: string }) {
+  const image = useMemo(() => {
+    const qr = qrcode(0, "M")
+    qr.addData(link)
+    qr.make()
+    return qr.createDataURL(8, 32) as string
+  }, [link])
+  return <img src={image} width={340} height={340} style={{ imageRendering: "pixelated" }} className="h-auto w-full max-w-[340px] rounded-card bg-white" alt="QR code to scan with UncleMelo on your phone" />
 }
 
-export function QRScanner({onScan,onClose}:{onScan:(value:string)=>void;onClose:()=>void}){
-  const video=useRef<HTMLVideoElement>(null)
-  const callbacks=useRef({onScan,onClose})
-  callbacks.current={onScan,onClose}
-  const [error,setError]=useState("")
-  useEffect(()=>{
-    let active=true, frame=0, stream:MediaStream|undefined
-    const canvas=document.createElement("canvas")
-    const context=canvas.getContext("2d",{willReadFrequently:true})
-    function stop(){active=false;cancelAnimationFrame(frame);stream?.getTracks().forEach(t=>t.stop())}
-    async function start(){
-      try{
-        stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:"environment"}},audio:false})
-        if(!active){stream.getTracks().forEach(t=>t.stop());return}
-        const v=video.current
-        if(!v||!context)throw new Error("Camera unavailable")
-        v.srcObject=stream
-        await v.play()
-        let last=0
-        function tick(now:number){
-          if(!active||!v||!context)return
-          if(now-last>150&&v.videoWidth&&v.videoHeight){
-            last=now
-            const scale=Math.min(1,960/Math.max(v.videoWidth,v.videoHeight))
-            canvas.width=Math.round(v.videoWidth*scale);canvas.height=Math.round(v.videoHeight*scale)
-            context.drawImage(v,0,0,canvas.width,canvas.height)
-            const pixels=context.getImageData(0,0,canvas.width,canvas.height)
-            const result=jsQR(pixels.data,pixels.width,pixels.height)
-            if(result?.data.startsWith("UM1:")){
-              stop();callbacks.current.onScan(result.data);return
-            }
-          }
-          frame=requestAnimationFrame(tick)
+// The camera stays on after the scan until `onScan`'s owner calls the function it is given: while the camera is
+// allowed, iPhone shares its real Wi-Fi address with the laptop, which makes the connection far more reliable.
+export function QRScanner({ onScan }: { onScan: (secret: string, release: () => void) => void }) {
+  const video = useRef<HTMLVideoElement>(null)
+  const callback = useRef(onScan)
+  const [problem, setProblem] = useState("")
+  const [turn, setTurn] = useState(0)
+  useEffect(() => { callback.current = onScan }, [onScan])
+  useEffect(() => {
+    let live = true
+    let handed = false
+    let timer = 0
+    let stream: MediaStream | undefined
+    const canvas = document.createElement("canvas")
+    const context = canvas.getContext("2d", { willReadFrequently: true })
+    const release = () => stream?.getTracks().forEach((track) => track.stop())
+    function look() {
+      const view = video.current
+      if (!live || !view || !context) return
+      if (view.videoWidth) {
+        const scale = Math.min(1, 800 / Math.max(view.videoWidth, view.videoHeight))
+        canvas.width = Math.round(view.videoWidth * scale)
+        canvas.height = Math.round(view.videoHeight * scale)
+        context.drawImage(view, 0, 0, canvas.width, canvas.height)
+        const pixels = context.getImageData(0, 0, canvas.width, canvas.height)
+        const secret = secretFrom(jsQR(pixels.data, pixels.width, pixels.height)?.data ?? "")
+        if (secret) {
+          live = false
+          handed = true
+          callback.current(secret, release)
+          return
         }
-        frame=requestAnimationFrame(tick)
-      }catch(e){if(active)setError(e instanceof Error?e.message:"Camera permission is unavailable. Use the manual code instead.");stop()}
+      }
+      timer = window.setTimeout(look, 120)
+    }
+    async function start() {
+      try {
+        if (!navigator.mediaDevices?.getUserMedia) throw new Error("no camera")
+        stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: { ideal: "environment" }, width: { ideal: 1280 } }, audio: false })
+        if (!live) { release(); return }
+        const view = video.current
+        if (!view) return
+        view.srcObject = stream
+        await view.play()
+        look()
+      } catch {
+        if (live) setProblem("UncleMelo needs the camera to scan. Allow it, then try again.")
+      }
     }
     void start()
-    return stop
-  },[])
-  return <div className="rounded-card border border-line bg-surface p-3">
-    <video ref={video} autoPlay muted playsInline className="max-h-72 w-full rounded-lg bg-black object-contain" aria-label="Point camera at the pairing QR code"/>
-    <p role="status" className="mt-2 text-meta text-muted">{error||"Point your camera at the QR on the other device."}</p>
-    <button className="mt-3 rounded-full border border-line px-4 py-2" onClick={()=>callbacks.current.onClose()}>Close camera</button>
-  </div>
+    return () => {
+      live = false
+      window.clearTimeout(timer)
+      if (!handed) release()
+    }
+  }, [turn])
+  if (problem) {
+    return (
+      <div className="rounded-card bg-surface p-5">
+        <p className="text-body">{problem}</p>
+        <button type="button" className="mt-4 h-12 rounded-full bg-accent px-6 text-body font-medium text-on-accent" onClick={() => { setProblem(""); setTurn((value) => value + 1) }}>Try the camera again</button>
+      </div>
+    )
+  }
+  return (
+    <div className="relative aspect-square w-full overflow-hidden rounded-card bg-black">
+      <video ref={video} autoPlay muted playsInline className="h-full w-full object-cover" aria-label="Camera, point it at the QR code on your laptop" />
+      <div className="pointer-events-none absolute inset-[16%] rounded-card border-4 border-white/90" />
+    </div>
+  )
 }

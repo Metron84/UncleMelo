@@ -1,4 +1,5 @@
 import { BlobReader, TextWriter, ZipReader, configure, type Entry, type FileEntry } from "@zip.js/zip.js"
+import { hiddenName } from "./names.ts"
 
 configure({ useWebWorkers: false })
 
@@ -45,10 +46,10 @@ export function pathInsideZip(entryName: string, zipFileName: string) {
   const clean = entryName.replaceAll("\\", "/").replace(/^\/+/, "").normalize("NFC")
   if (!clean || clean.endsWith("/")) return null
   const parts = clean.split("/").filter(Boolean)
-  if (parts.some((part) => part === "__MACOSX" || part === "_duplicates" || part.startsWith("."))) return null
+  if (parts.some((part) => part === "__MACOSX" || hiddenName(part))) return null
   const folder = zipFileName.replace(/\.zip$/i, "").normalize("NFC")
   const body = parts[0] === folder || parts[0] === libraryWrapper ? parts.slice(1) : parts
-  if (body.length === 0 || body.some((part) => part.startsWith(".") || part === "_duplicates")) return null
+  if (body.length === 0 || body.some(hiddenName)) return null
   return body.join("/")
 }
 
