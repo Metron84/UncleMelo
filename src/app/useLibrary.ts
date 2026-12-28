@@ -311,6 +311,27 @@ export function useLibrary() {
     return filesRef.current.get(path) ?? null
   }
 
+  return {
+    view,
+    tracks,
+    busy,
+    message,
+    progress,
+    sessionOnly,
+    importReport,
+    importToast,
+    handle,
+    choose,
+    chooseFiles,
+    reconnect,
+    rescan,
+    cancelScan,
+    loseAccess,
+    fileFor,
+  }
+}
+
+
 function entryFromStored(item: { path: string; file: File }): FileEntry {
   const name = item.path.split("/").pop() ?? item.path
   return {
@@ -376,22 +397,3 @@ export async function tracksFromPhone(
   return tracks
 }
 
-  return {
-    view,
-    tracks,
-    busy,
-    message,
-    progress,
-    sessionOnly,
-    importReport,
-    importToast,
-    handle,
-    choose,
-    chooseFiles,
-    reconnect,
-    rescan,
-    cancelScan,
-    loseAccess,
-    fileFor,
-  }
-}
