@@ -1,14 +1,15 @@
-import { useEffect, useRef, useState, type PointerEvent as ReactPointerEvent, type ReactNode } from "react"
+import { lazy, Suspense, useEffect, useRef, useState, type PointerEvent as ReactPointerEvent, type ReactNode } from "react"
 import type { TrackRecord } from "../library/types.ts"
 import { mixUrl, readShareName, shareLink } from "../share/mix.ts"
 import { LibraryPanel, PhoneMiniPlayer } from "../ui/LibrarySheet.tsx"
 import { MixPage } from "../ui/MixPage.tsx"
 import { NowPlaying } from "../ui/NowPlaying.tsx"
-import { DirectSync } from "../ui/DirectSync.tsx"
 import { Welcome } from "../ui/Welcome.tsx"
 import { applyTheme, readTheme, saveTheme, type ThemeName } from "./theme.ts"
 import { useLibrary } from "./useLibrary.ts"
 import { usePlayback } from "./usePlayback.ts"
+
+const DirectSync = lazy(() => import("../ui/DirectSync.tsx").then((module) => ({ default: module.DirectSync })))
 
 function useWideScreen() {
   const [wide, setWide] = useState(() => window.matchMedia("(min-width: 1024px)").matches)
@@ -24,7 +25,7 @@ function useWideScreen() {
 
 export default function App() {
   const path = window.location.pathname.replace(/\/$/, "") || "/"
-  if (path === "/sync") return <DirectSync />
+  if (path === "/sync") return <Suspense fallback={null}><DirectSync /></Suspense>
   if (path === "/mix") return <MixPage />
   return <Player />
 }

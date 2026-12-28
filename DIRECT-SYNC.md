@@ -1,7 +1,10 @@
-# UncleMelo Direct Sync
+# Sending songs from the laptop to the phone
 
-No music is uploaded. WebRTC is configured without STUN or TURN servers, and the connection details are exchanged locally through two QR codes (or manually). This avoids additional infrastructure and is intended for compatible devices on the same network. Open the installed iPhone app to use its existing local library, not a separate browser tab. Keep both screens awake. A new transfer skips already present paths/sizes and never replaces filename conflicts. Resume is at file boundaries. Camera access is optional.
+1. Laptop: open `/sync`. It shows a QR code.
+2. Phone: open UncleMelo from the Home Screen, tap the gear, "Get songs from my laptop", and scan.
+3. Laptop: choose songs or a folder.
 
-Third-party QR code libraries are vendored to avoid CDN requests: qrcode-generator by Kazuhiko Arase (MIT), jsQR by Cozmo (Apache-2.0). Original licenses are in src/sync/vendor. jsQR's UMD wrapper was adapted for ESM.
-
-Test on a real iPhone before large transfers; browser storage quotas, Wi-Fi client isolation, local WebRTC compatibility and background suspension can affect reliability.
+- The QR holds a random secret. Both sides use it to meet in a Supabase Realtime room (`src/sync/relay.ts`, no tables) and swap two encrypted messages.
+- Songs then go straight from one device to the other over the same Wi-Fi (WebRTC). They never touch a server.
+- If the phone locks or drops off, it reconnects by itself and carries on. Songs already there are skipped and nothing is overwritten.
+- `src/sync/sink.worker.ts` does the saving, because iPhone only lets a worker write to the app's storage reliably.

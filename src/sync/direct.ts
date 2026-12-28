@@ -1,59 +1,59 @@
 import { audioExtensions, type FileEntry } from "../library/builder.ts"
+import { hiddenName } from "../library/names.ts"
 import { db, loadDirectory, saveImported } from "../library/db.ts"
-import { listPhoneFiles, openLibrarySink, type ByteSink } from "../library/phone.ts"
+import { listPhoneFiles } from "../library/phone.ts"
 import { tracksFromPhone } from "../app/useLibrary.ts"
 
-type Header = { type: "file"; path: string; size: number }
+type Header = { type: "file"; path: string; size: number; n: number; of: number }
 type Control = Header | { type: "ready" | "skip" | "conflict" | "ack" | "end" | "done" | "complete" } | { type: "error"; message: string }
+export type Progress = { phase: "moving" | "indexing" | "done"; at: number; of: number; name: string; moved: number; present: number; kept: number }
+type Report = (progress: Progress) => void
+
 export const chunkSize = 16 * 1024
-export const batchSize = 16
+const batchSize = 16
+
 export function safePath(path: string) {
   const parts = path.normalize("NFC").split("/")
-  if (parts.some(p => !p || p.startsWith(".") || p === "_duplicates" || /[\\\x00-\x1f]/.test(p))) throw new Error("Invalid music path")
+  if (parts.some((part) => !part || part === ".." || hiddenName(part) || /[\\\p{Cc}]/u.test(part))) throw new Error("Invalid music path")
   if (!audioExtensions.has(parts.at(-1)!.split(".").at(-1)!.toLowerCase())) throw new Error("Unsupported audio file")
   return parts.join("/")
 }
-export function decision(existing: number | undefined, incoming: number) {
-  return existing === undefined ? "ready" : existing === incoming ? "skip" : "conflict"
+
+// A whole library is a folder of artist folders, so its own name is dropped. A single artist's folder keeps its name.
+export function libraryPath(entries: FileEntry[], root: string) {
+  const nested = entries.some((entry) => entry.path.includes("/"))
+  return nested ? entries : entries.map((entry) => ({ ...entry, path: `${root}/${entry.path}`, collection: root }))
 }
-export function localDescription(pc: RTCPeerConnection): Promise<string> {
-  return new Promise((resolve, reject) => {
-    const finish = () => { clearTimeout(timer); pc.removeEventListener("icegatheringstatechange", check); if (!pc.localDescription) reject(new Error("No connection details")); else resolve(JSON.stringify(pc.localDescription)) }
-    const check = () => { if (pc.iceGatheringState === "complete") finish() }
-    const timer = window.setTimeout(() => { pc.removeEventListener("icegatheringstatechange", check); reject(new Error("Connection details timed out. Try again on the same Wi-Fi.")) }, 15000)
-    pc.addEventListener("icegatheringstatechange", check)
-    check()
-  })
+
+const fileName = (path: string) => path.slice(path.lastIndexOf("/") + 1)
+
+export function decision(existing: Map<string, number>, names: Set<string>, path: string, size: number) {
+  const known = existing.get(path)
+  if (known === size || names.has(`${fileName(path)}|${size}`)) return "skip"
+  return known === undefined ? "ready" : "conflict"
 }
-export function readCode(code: string, type: "offer" | "answer"): RTCSessionDescriptionInit {
-  const data = JSON.parse(code.trim())
-  if (!data || typeof data !== "object") throw new Error("Wrong connection code")
-  if (data.type !== type || typeof data.sdp !== "string" || data.sdp.length > 100000) throw new Error("Wrong connection code")
-  return { type, sdp: data.sdp }
-}
-export function mailbox(channel: RTCDataChannel, signal: AbortSignal) {
+
+export function mailbox(channel: RTCDataChannel) {
   const queue: (string | ArrayBuffer)[] = []
   let wake: (() => void) | undefined
+  let closed = false
   channel.binaryType = "arraybuffer"
-  channel.addEventListener("message", e => { queue.push(e.data); wake?.() })
-  const notify = () => wake?.()
-  channel.addEventListener("close", notify)
-  signal.addEventListener("abort", notify)
-  async function next() {
+  channel.addEventListener("message", (event) => { queue.push(event.data); wake?.() })
+  channel.addEventListener("close", () => { closed = true; wake?.() })
+  async function next(patient = false) {
     while (!queue.length) {
-      if (signal.aborted || channel.readyState === "closed" || channel.readyState === "closing") throw new Error("Connection ended")
+      if (closed || channel.readyState === "closed" || channel.readyState === "closing") throw new Error("Connection ended")
       await new Promise<void>((resolve, reject) => {
-        const timer = window.setTimeout(() => { wake = undefined; reject(new Error("Connection timed out. Restart sync to continue.")) }, 120000)
-        wake = () => { clearTimeout(timer); resolve() }
+        const timer = patient ? 0 : window.setTimeout(() => reject(new Error("The other device stopped answering.")), 45000)
+        wake = () => { window.clearTimeout(timer); resolve() }
       })
       wake = undefined
     }
-    if (signal.aborted) throw new Error("Transfer cancelled")
     return queue.shift()!
   }
   function send(data: Control) { channel.send(JSON.stringify(data)) }
-  async function control(): Promise<Control> {
-    const data = await next()
+  async function control(patient = false): Promise<Control> {
+    const data = await next(patient)
     if (typeof data !== "string") throw new Error("Unexpected audio data")
     const parsed = JSON.parse(data) as Control
     if (parsed.type === "error") throw new Error(parsed.message)
@@ -61,109 +61,158 @@ export function mailbox(channel: RTCDataChannel, signal: AbortSignal) {
   }
   return { next, send, control }
 }
-type Mail = ReturnType<typeof mailbox>
-type Progress = (message: string) => void
-export async function sendMusic(channel: RTCDataChannel, mail: Mail, entries: FileEntry[], signal: AbortSignal, progress: Progress) {
-  let sent = 0, skipped = 0, conflicts = 0
-  for (const [i, entry] of entries.entries()) {
-    if (signal.aborted) throw new Error("Transfer cancelled")
-    const path = safePath(entry.path)
-    if (!entry.size) continue
-    mail.send({ type: "file", path, size: entry.size })
+export type Mail = ReturnType<typeof mailbox>
+
+export async function sendMusic(channel: RTCDataChannel, mail: Mail, entries: FileEntry[], report: Report) {
+  const progress: Progress = { phase: "moving", at: 0, of: entries.length, name: "", moved: 0, present: 0, kept: 0 }
+  for (const [index, entry] of entries.entries()) {
+    Object.assign(progress, { at: index + 1, name: entry.name })
+    report({ ...progress })
+    let path: string
+    try { path = safePath(entry.path) } catch { progress.kept++; continue }
+    if (!entry.size) { progress.kept++; continue }
+    mail.send({ type: "file", path, size: entry.size, n: index + 1, of: entries.length })
     const reply = await mail.control()
-    if (reply.type === "skip") { skipped++; continue }
-    if (reply.type === "conflict") { conflicts++; continue }
-    if (reply.type !== "ready") throw new Error("Receiver is not ready")
-    progress(`Sending ${i+1}/${entries.length}: ${entry.name}`)
+    if (reply.type === "skip") { progress.present++; continue }
+    if (reply.type === "conflict") { progress.kept++; continue }
+    if (reply.type !== "ready") throw new Error("The phone is not ready")
     let chunks = 0
     for (let offset = 0; offset < entry.size; offset += chunkSize) {
-      if (signal.aborted) throw new Error("Transfer cancelled")
       channel.send(await entry.file.slice(offset, offset + chunkSize).arrayBuffer())
       chunks++
-      if (chunks % batchSize === 0 || offset + chunkSize >= entry.size) {
-        if ((await mail.control()).type !== "ack") throw new Error("Audio was not acknowledged")
-      }
+      if ((chunks % batchSize === 0 || offset + chunkSize >= entry.size) && (await mail.control()).type !== "ack") throw new Error("The song did not arrive whole")
     }
     mail.send({ type: "end" })
-    if ((await mail.control()).type !== "done") throw new Error("File was not saved")
-    sent++
+    if ((await mail.control()).type !== "done") throw new Error("The song was not saved")
+    progress.moved++
   }
   mail.send({ type: "complete" })
-  if ((await mail.control()).type !== "done") throw new Error("Library was not indexed")
-  progress(`Finished: ${sent} transferred, ${skipped} already present, ${conflicts} filename conflicts left untouched.`)
+  report({ ...progress, phase: "indexing", name: "" })
+  if ((await mail.control(true)).type !== "done") throw new Error("The phone could not update its library")
+  report({ ...progress, phase: "done", name: "" })
 }
+
+function workerSink() {
+  const worker = new Worker(new URL("./sink.worker.ts", import.meta.url), { type: "module" })
+  const waiting = new Map<number, { resolve: () => void; reject: (error: Error) => void }>()
+  let id = 0
+  worker.onmessage = ({ data }: MessageEvent<{ id: number; error?: string }>) => {
+    const call = waiting.get(data.id)
+    waiting.delete(data.id)
+    if (data.error) call?.reject(new Error(data.error))
+    else call?.resolve()
+  }
+  worker.onerror = () => { waiting.forEach((call) => call.reject(new Error("The song could not be saved."))); waiting.clear() }
+  function call(message: object, transfer: Transferable[] = []) {
+    return new Promise<void>((resolve, reject) => {
+      waiting.set(++id, { resolve, reject })
+      worker.postMessage({ ...message, id }, transfer)
+    })
+  }
+  return {
+    open: (path: string) => call({ type: "open", path }),
+    write: (data: ArrayBuffer) => call({ type: "write", data }, [data]),
+    close: () => call({ type: "close" }),
+    abort: () => call({ type: "abort" }).catch(() => undefined),
+    end: () => worker.terminate(),
+  }
+}
+
 const pendingKey = "directSyncPending"
+// If the phone was closed in the middle of a song, the half song is removed before starting again.
 async function recoverPending() {
   const row = await db.settings.get(pendingKey)
-  const value = row?.value as {path?: string; size?: number} | undefined
+  const value = row?.value as { path?: string; size?: number } | undefined
   if (!value?.path || !value.size) return
   const path = safePath(value.path)
-  const existing = (await listPhoneFiles()).find(f => f.path === path)
+  const existing = (await listPhoneFiles()).find((item) => item.path === path)
   if (existing && existing.file.size !== value.size) {
-    const root = await navigator.storage.getDirectory()
-    let dir = await root.getDirectoryHandle("library")
+    let folder = await (await navigator.storage.getDirectory()).getDirectoryHandle("library")
     const parts = path.split("/")
-    for (const p of parts.slice(0,-1)) dir = await dir.getDirectoryHandle(p)
-    await dir.removeEntry(parts.at(-1)!)
+    for (const part of parts.slice(0, -1)) folder = await folder.getDirectoryHandle(part)
+    await folder.removeEntry(parts.at(-1)!)
   } else if (existing) await saveImported(path, value.size)
   await db.settings.delete(pendingKey)
 }
-async function indexMusic(progress: Progress) {
-  progress("Updating your offline library…")
-  const entries = (await listPhoneFiles()).map(({path,file}) => ({path,file,name:file.name,size:file.size,lastModified:file.lastModified,collection:path.includes("/") ? path.split("/")[0] : null}))
+
+async function indexMusic(report: (done: number, total: number) => void) {
+  const entries = (await listPhoneFiles()).map(({ path, file }) => ({ path, file, name: file.name, size: file.size, lastModified: file.lastModified, collection: path.includes("/") ? path.split("/")[0] : null }))
   if (!entries.length) return
-  await tracksFromPhone(entries, null, new AbortController().signal, p => progress(`Reading music ${p.done}/${p.total}`))
-  await db.settings.put({key:"phoneLibrary",value:true})
+  await tracksFromPhone(entries, null, new AbortController().signal, (p) => report(p.done, p.total))
+  await db.settings.put({ key: "phoneLibrary", value: true })
 }
-export async function receiveMusic(mail: Mail, signal: AbortSignal, progress: Progress) {
-  if (await loadDirectory()) throw new Error("This browser has a computer library. Receive on your phone instead.")
+
+// Runs until the connection ends, so the laptop can send more than once without another scan.
+export async function receiveMusic(mail: Mail, report: Report) {
+  if (await loadDirectory()) throw new Error("This browser already plays music from a folder on this computer. Open UncleMelo on your phone to receive songs.")
   await navigator.storage.persist?.().catch(() => false)
   await recoverPending()
-  const existing = new Map((await listPhoneFiles()).map(f => [f.path,f.file.size]))
-  let sink: ByteSink | null = null
-  let count = 0
+  const existing = new Map((await listPhoneFiles()).map((item) => [item.path, item.file.size]))
+  const names = new Set([...existing].map(([path, size]) => `${fileName(path)}|${size}`))
+  const sink = workerSink()
+  let writing = false
+  let unread = false
+  const fresh = (): Progress => ({ phase: "moving", at: 0, of: 0, name: "", moved: 0, present: 0, kept: 0 })
+  let progress = fresh()
+  const index = () => indexMusic((done, total) => report({ ...progress, phase: "indexing", at: done, of: total, name: "" }))
   try {
-    while (!signal.aborted) {
-      const header = await mail.control()
+    for (;;) {
+      const header = await mail.control(true)
       if (header.type === "complete") {
-        await indexMusic(progress)
-        mail.send({type:"done"})
-        progress(`Finished: ${count} new songs saved offline.`)
-        return
+        report({ ...progress, phase: "indexing", at: 0, of: 0, name: "" })
+        if (unread) await index()
+        unread = false
+        mail.send({ type: "done" })
+        report({ ...progress, phase: "done", name: "" })
+        progress = fresh()
+        continue
       }
       if (header.type !== "file" || typeof header.path !== "string" || header.path.length > 4096 || !Number.isSafeInteger(header.size) || header.size <= 0) throw new Error("Invalid file header")
       const path = safePath(header.path)
-      const action = decision(existing.get(path),header.size)
-      if (action !== "ready") { mail.send({type:action}); continue }
-      const {quota,usage} = await navigator.storage.estimate()
-      if (quota !== undefined && usage !== undefined && quota-usage < header.size * 1.1) throw new Error("Not enough storage for the next song")
-      await db.settings.put({key:pendingKey,value:{path,size:header.size}})
-      sink = await openLibrarySink(path)
-      mail.send({type:"ready"})
-      let bytes = 0, chunks = 0
+      Object.assign(progress, { at: Number(header.n) || 0, of: Number(header.of) || 0, name: fileName(path) })
+      report({ ...progress })
+      const action = decision(existing, names, path, header.size)
+      if (action !== "ready") {
+        if (action === "skip") progress.present++
+        else progress.kept++
+        mail.send({ type: action })
+        continue
+      }
+      const { quota, usage } = await navigator.storage.estimate()
+      if (quota !== undefined && usage !== undefined && quota - usage < header.size * 1.1) throw new Error("This phone is out of space for more songs.")
+      await db.settings.put({ key: pendingKey, value: { path, size: header.size } })
+      writing = true
+      await sink.open(path)
+      mail.send({ type: "ready" })
+      let bytes = 0
+      let held: ArrayBuffer[] = []
       while (bytes < header.size) {
         const data = await mail.next()
         if (!(data instanceof ArrayBuffer) || !data.byteLength || data.byteLength > chunkSize || bytes + data.byteLength > header.size) throw new Error("Invalid audio chunk")
-        await sink.write(new Uint8Array(data))
+        held.push(data)
         bytes += data.byteLength
-        chunks++
-        if (chunks % batchSize === 0 || bytes === header.size) mail.send({type:"ack"})
+        if (held.length < batchSize && bytes < header.size) continue
+        await sink.write(await new Blob(held).arrayBuffer())
+        held = []
+        mail.send({ type: "ack" })
       }
       if ((await mail.control()).type !== "end") throw new Error("Incomplete file")
       await sink.close()
-      sink = null
-      await saveImported(path,header.size)
+      writing = false
+      unread = true
+      await saveImported(path, header.size)
       await db.settings.delete(pendingKey)
-      existing.set(path,header.size)
-      count++
-      mail.send({type:"done"})
-      progress(`Saved ${count} songs · ${path.split("/").at(-1)}`)
+      existing.set(path, header.size)
+      names.add(`${fileName(path)}|${header.size}`)
+      progress.moved++
+      mail.send({ type: "done" })
     }
-    throw new Error("Transfer cancelled")
   } catch (error) {
-    if (sink) { await sink.abort(); await db.settings.delete(pendingKey) }
-    try { mail.send({type:"error",message:error instanceof Error ? error.message : "Transfer failed"}) } catch { /* disconnected */ }
-    await indexMusic(progress).catch(() => undefined)
+    if (writing) { await sink.abort(); await db.settings.delete(pendingKey) }
+    try { mail.send({ type: "error", message: error instanceof Error ? error.message : "Transfer failed" }) } catch { /* already disconnected */ }
+    if (unread) await index().catch(() => undefined)
     throw error
+  } finally {
+    sink.end()
   }
 }

@@ -7,3 +7,8 @@ export function isIosPlayback() {
   if (typeof navigator === "undefined") return false
   return usesSimpleEngine(navigator.userAgent ?? "", navigator.maxTouchPoints ?? 0)
 }
+
+// A phone or tablet: the side that receives songs. Everything else shows the QR and sends.
+export function handheld() {
+  return isIosPlayback() || /Android/i.test(navigator.userAgent)
+}
