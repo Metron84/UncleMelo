@@ -311,6 +311,27 @@ export function useLibrary() {
     return filesRef.current.get(path) ?? null
   }
 
+  return {
+    view,
+    tracks,
+    busy,
+    message,
+    progress,
+    sessionOnly,
+    importReport,
+    importToast,
+    handle,
+    choose,
+    chooseFiles,
+    reconnect,
+    rescan,
+    cancelScan,
+    loseAccess,
+    fileFor,
+  }
+}
+
+
 function entryFromStored(item: { path: string; file: File }): FileEntry {
   const name = item.path.split("/").pop() ?? item.path
   return {
@@ -339,7 +360,7 @@ function importNotice(done: number, total: number) {
   return [installLine(), continuationLine(done, total), keepOpenLine].filter((line): line is string => Boolean(line)).join("\n")
 }
 
-async function tracksFromPhone(
+export async function tracksFromPhone(
   entries: FileEntry[],
   libraryText: string | null,
   signal: AbortSignal,
@@ -376,22 +397,3 @@ async function tracksFromPhone(
   return tracks
 }
 
-  return {
-    view,
-    tracks,
-    busy,
-    message,
-    progress,
-    sessionOnly,
-    importReport,
-    importToast,
-    handle,
-    choose,
-    chooseFiles,
-    reconnect,
-    rescan,
-    cancelScan,
-    loseAccess,
-    fileFor,
-  }
-}

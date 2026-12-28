@@ -4,6 +4,7 @@ import { mixUrl, readShareName, shareLink } from "../share/mix.ts"
 import { LibraryPanel, PhoneMiniPlayer } from "../ui/LibrarySheet.tsx"
 import { MixPage } from "../ui/MixPage.tsx"
 import { NowPlaying } from "../ui/NowPlaying.tsx"
+import { DirectSync } from "../ui/DirectSync.tsx"
 import { Welcome } from "../ui/Welcome.tsx"
 import { applyTheme, readTheme, saveTheme, type ThemeName } from "./theme.ts"
 import { useLibrary } from "./useLibrary.ts"
@@ -23,6 +24,7 @@ function useWideScreen() {
 
 export default function App() {
   const path = window.location.pathname.replace(/\/$/, "") || "/"
+  if (path === "/sync") return <DirectSync />
   if (path === "/mix") return <MixPage />
   return <Player />
 }

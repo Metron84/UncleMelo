@@ -77,6 +77,7 @@ export function Welcome({ view, busy, message, progress, onChoose, onFiles, onRe
           )}
           {busy && !progress && <p className="mt-6 text-body">Reading your music</p>}
           {message && <p className="mt-4 whitespace-pre-line text-body text-muted">{message}</p>}
+          <a href="/sync" className="mt-6 self-start rounded-full border border-line px-5 py-3 text-body">Direct Sync from another device</a>
           <p className="mt-6 text-meta text-muted">Nothing is uploaded. Files stay where they are.</p>
         </>
       )}

@@ -57,6 +57,7 @@ export function SettingsMenu({
       </button>
       {open && (
         <div className="absolute right-0 top-11 z-20 max-h-[70vh] w-72 overflow-y-auto rounded-card border border-line bg-surface p-4 text-left">
+          <a href="/sync" className="mb-3 block py-3 text-body">Direct Sync</a>
           {onRescan && (
             <button type="button" className="mb-3 block h-11 text-body disabled:opacity-60" onClick={onRescan} disabled={busy}>
               {busy ? "Reading" : "Rescan"}
