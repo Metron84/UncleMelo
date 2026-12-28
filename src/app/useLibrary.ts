@@ -339,7 +339,7 @@ function importNotice(done: number, total: number) {
   return [installLine(), continuationLine(done, total), keepOpenLine].filter((line): line is string => Boolean(line)).join("\n")
 }
 
-async function tracksFromPhone(
+export async function tracksFromPhone(
   entries: FileEntry[],
   libraryText: string | null,
   signal: AbortSignal,
