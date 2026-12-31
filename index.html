@@ -6,17 +6,15 @@
     <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
     <meta name="apple-mobile-web-app-title" content="UncleMelo" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-    <meta name="theme-color" content="#161514" />
+    <meta name="theme-color" content="#020611" />
     <title>UncleMelo</title>
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;500&display=swap" rel="stylesheet" />
+    <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@500;600;700&display=swap" rel="stylesheet" />
     <script>
       (function () {
         var saved = localStorage.getItem("unclemelo-theme")
-        var hour = new Date().getHours()
-        var auto = hour >= 18 || hour < 7 ? "night" : "day"
-        var theme = saved === "night" || saved === "day" ? saved : auto
+        var theme = saved === "night" || saved === "day" ? saved : "night"
         document.documentElement.setAttribute("data-theme", theme)
       })()
     </script>

@@ -12,8 +12,8 @@ export default defineConfig({
       manifest: {
         name: "UncleMelo",
         short_name: "UncleMelo",
-        theme_color: "#161514",
-        background_color: "#161514",
+        theme_color: "#020611",
+        background_color: "#020611",
         display: "standalone",
         start_url: "/",
         icons: [
@@ -23,7 +23,7 @@ export default defineConfig({
         ],
       },
       workbox: {
-        globPatterns: ["**/*.{js,css,html,svg,png,ico,woff2}"],
+        globPatterns: ["**/*.{js,css,html,svg,png,webp,ico,woff2}"],
         globIgnores: ["**/*.{mp3,m4a,aac,flac,wav,ogg,opus,webm}"],
         navigateFallback: "index.html",
         runtimeCaching: [],

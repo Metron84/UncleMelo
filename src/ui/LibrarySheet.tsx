@@ -20,8 +20,10 @@ import {
 import type { ScanProgress } from "../library/builder.ts"
 import type { TrackRecord } from "../library/types.ts"
 import { ReadingProgress } from "./ReadingProgress.tsx"
+import { Icon, glyph } from "./Mark.tsx"
 import { SettingsMenu, type HiddenTrack } from "./SettingsMenu.tsx"
-import { phoneHeaderRows, phoneMiniPlayer, phoneTileGap, phoneTileMinHeight, phoneTilePaddingX } from "./phone-layout.ts"
+import { StageBeam } from "./Stage.tsx"
+import { phoneHeaderRows, phoneMiniPlayer, phoneRowMinHeight, phoneTileGap, phoneTileMinHeight, phoneTilePaddingX } from "./phone-layout.ts"
 
 const homePills: readonly HomeList[] = ["Recently played", "Most played", "Rediscover"]
 const alphabet = [..."ABCDEFGHIJKLMNOPQRSTUVWXYZ", "#"]
@@ -65,6 +67,8 @@ export type LibraryPanelProps = {
   onCrossfade?: (seconds: number) => void
   hiddenTracks?: HiddenTrack[]
   onRestoreHidden?: (id: string) => void
+  onHome: () => void
+  onMakeMix: () => void
 }
 
 export function LibraryPanel(props: LibraryPanelProps) {
@@ -161,6 +165,8 @@ export function LibraryPanel(props: LibraryPanelProps) {
           onOpenList={(pill) => openGroup({ title: pill, tracks: homeTracks(pill, props.tracks, props.history, Date.now()), filterKind: null })}
           mode={mode}
           onMode={chooseMode}
+          onHome={props.onHome}
+          onMakeMix={props.onMakeMix}
         />
       ) : (
       <div className={`sticky top-0 z-10 ${tone}`}>
@@ -183,9 +189,17 @@ export function LibraryPanel(props: LibraryPanelProps) {
             <ReadingProgress done={props.progress.done} total={props.progress.total} label={props.progress.label} onCancel={props.onCancelScan} />
           </div>
         )}
-        <button type="button" className="mx-6 mt-1 h-11 text-left text-body text-accent" onClick={props.onLetUncleChoose}>
-          Let Uncle choose
-        </button>
+        <div className="mx-6 mt-2 flex flex-wrap gap-2">
+          <button type="button" className="h-11 rounded-full bg-accent px-5 text-body font-semibold text-on-accent" onClick={props.onLetUncleChoose}>
+            Let Uncle choose
+          </button>
+          <button type="button" className="h-11 rounded-full border border-line px-5 text-body font-semibold" onClick={props.onMakeMix}>
+            Make a mix
+          </button>
+          <button type="button" className="h-11 rounded-full border border-line px-5 text-body font-semibold" onClick={props.onHome}>
+            Home
+          </button>
+        </div>
         {props.message && <p className="whitespace-pre-line px-6 text-meta text-muted">{props.message}</p>}
         <div className="px-6 pt-2">
           <input
@@ -195,7 +209,7 @@ export function LibraryPanel(props: LibraryPanelProps) {
             placeholder="Search songs or artists"
             aria-label="Search songs or artists"
             autoComplete="off"
-            className="h-12 w-full rounded-[14px] bg-bg px-4 text-body text-text placeholder:text-muted"
+            className="h-12 w-full rounded-full border border-line bg-surface px-5 text-body text-text placeholder:text-muted"
           />
         </div>
         {!searching && (
@@ -396,8 +410,8 @@ export function LibraryPanel(props: LibraryPanelProps) {
           <TrackList tracks={filteredGroup} art={props.art} currentId={props.currentId} playing={props.playing} empty="No songs in this group." onPlay={props.onPlay} onMenu={setMenu} />
         ) : mode === "Genre" ? (
           <GenreGrid
-            phone={compact}
             groups={buildGroups(props.tracks, "Genre")}
+            onPlay={(group) => props.onPlay(group.tracks, 0)}
             onOpen={(group) => openGroup({ title: group.name, tracks: group.tracks, filterKind: "decade" })}
           />
         ) : mode === "Decade" ? (
@@ -537,6 +551,8 @@ function PhoneHeader({
   onOpenList,
   mode,
   onMode,
+  onHome,
+  onMakeMix,
 }: {
   count: number
   theme: ThemeName
@@ -560,6 +576,8 @@ function PhoneHeader({
   onOpenList: (pill: HomeList) => void
   mode: BrowseMode
   onMode: (mode: BrowseMode) => void
+  onHome: () => void
+  onMakeMix: () => void
 }) {
   return (
     <header className="shrink-0 bg-bg" style={{ paddingTop: "env(safe-area-inset-top, 0px)", backgroundColor: "var(--bg)" }}>
@@ -580,7 +598,10 @@ function PhoneHeader({
         </div>
       ) : (
         <div className="flex items-center px-4" style={{ height: phoneHeaderRows[0] }}>
-          <h2 id="library-title" className="shrink-0 text-title font-medium">Library</h2>
+          <button type="button" className="-ml-1 mr-2 grid h-11 w-11 shrink-0 place-items-center" aria-label="Home" onClick={onHome}>
+            <Icon size={22}>{glyph.home}</Icon>
+          </button>
+          <h2 id="library-title" className="shrink-0 text-[22px] font-semibold">Library</h2>
           <p className="ml-2 min-w-0 truncate text-[12px] text-muted">{songs(count)}</p>
           <div className="ml-auto flex shrink-0 items-center">
             <button type="button" className="grid h-11 w-11 place-items-center" aria-label="Search" onClick={onOpenSearch}>
@@ -609,11 +630,14 @@ function PhoneHeader({
         </div>
       )}
       <div className="unclemelo-scroll flex items-center gap-2 overflow-x-auto px-4" style={{ height: phoneHeaderRows[1] }}>
-        <button type="button" className="h-9 shrink-0 rounded-full bg-accent px-[14px] text-[12px] text-[#FFF8EE]" onClick={onLetUncleChoose}>
+        <button type="button" className="h-9 shrink-0 rounded-full bg-accent px-[14px] text-[13px] font-semibold text-on-accent" onClick={onLetUncleChoose}>
           Let Uncle choose
         </button>
+        <button type="button" className="h-9 shrink-0 rounded-full border border-line px-[14px] text-[13px]" onClick={onMakeMix}>
+          Make a mix
+        </button>
         {homePills.map((pill) => (
-          <button key={pill} type="button" className="h-9 shrink-0 rounded-full border border-line px-[14px] text-[12px]" onClick={() => onOpenList(pill)}>
+          <button key={pill} type="button" className="h-9 shrink-0 rounded-full border border-line px-[14px] text-[13px]" onClick={() => onOpenList(pill)}>
             {pill}
           </button>
         ))}
@@ -625,7 +649,7 @@ function PhoneHeader({
             type="button"
             role="tab"
             aria-selected={item === mode}
-            className={`h-10 rounded-full text-[12px] ${item === mode ? "bg-surface text-text" : "text-muted"}`}
+            className={`h-10 rounded-full text-[13px] ${item === mode ? "bg-surface text-text" : "text-muted"}`}
             onClick={() => onMode(item)}
           >
             {item}
@@ -706,37 +730,29 @@ function ClearChip({ onClick }: { onClick: () => void }) {
   )
 }
 
-function GenreGrid({ phone, groups, onOpen }: { phone: boolean; groups: LibraryGroup[]; onOpen: (group: LibraryGroup) => void }) {
+function GenreGrid({ groups, onOpen, onPlay }: { groups: LibraryGroup[]; onOpen: (group: LibraryGroup) => void; onPlay: (group: LibraryGroup) => void }) {
   const ordered = genres.map((genre) => {
     const found = groups.find((group) => group.name === genre.name)
     return found ?? { name: genre.name, count: 0, cover: genre.cover, tracks: [] }
   })
-  if (phone) {
-    return (
-      <div className="h-full overflow-y-auto">
-        <PhoneTiles groups={ordered} onOpen={onOpen} />
-      </div>
-    )
-  }
+  const extra = groups.filter((group) => !genres.some((genre) => genre.name === group.name))
   return (
-    <div className="h-full overflow-y-auto">
-      <div className="grid grid-cols-2 content-start gap-3 px-6 pb-6 sm:grid-cols-3 lg:grid-cols-4">
-        {ordered.filter((group) => group.count > 0).map((group) => (
-          <button
-            key={group.name}
-            type="button"
-            className="relative aspect-square overflow-hidden rounded-card text-left"
-            style={{ background: group.cover ?? genreCover(group.name) }}
-            onClick={() => onOpen(group)}
-          >
-            <span className="absolute bottom-3 left-3 right-3 text-[#FFF8EE]">
-              <span className="block text-body font-medium">{group.name}</span>
-              <span className="block text-meta">{songs(group.count)}</span>
+    <ul data-theme="night" className="flex h-full flex-col overflow-y-auto bg-bg text-text">
+      {[...ordered, ...extra].map((group) => (
+        <li key={group.name} className="relative isolate flex flex-1 items-stretch" style={{ minHeight: phoneRowMinHeight, maxHeight: 84, opacity: group.count === 0 ? 0.4 : 1 }}>
+          <StageBeam genre={group.name} />
+          <button type="button" className="relative flex min-w-0 flex-1 flex-col justify-center pl-6 text-left" onClick={() => onOpen(group)} disabled={group.count === 0}>
+            <span className="truncate text-[16px] font-semibold leading-[1.2]">{group.name}</span>
+            <span className="text-[12px] leading-[1.25] text-muted">{group.count === 0 ? "No songs yet" : `See ${songs(group.count)}`}</span>
+          </button>
+          <button type="button" className="relative grid w-[76px] shrink-0 place-items-center" aria-label={`Play ${group.name}`} onClick={() => onPlay(group)} disabled={group.count === 0}>
+            <span className="grid h-10 w-10 place-items-center rounded-full" style={{ border: "1px solid rgba(242,237,228,.55)" }}>
+              <Icon size={16}>{glyph.play}</Icon>
             </span>
           </button>
-        ))}
-      </div>
-    </div>
+        </li>
+      ))}
+    </ul>
   )
 }
 

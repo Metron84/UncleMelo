@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest"
-import { decodeMix, encodeMix, mixPayload, spotifySearch } from "./mix.ts"
+import { decodeMix, encodeMix, mixPayload, matchMix } from "./mix.ts"
 
 describe("shared mixes", () => {
   it("round-trips a mix without files or paths", () => {
@@ -10,7 +10,11 @@ describe("shared mixes", () => {
     ])
     expect(payload.by).toBe("Melo")
     expect(decodeMix(encodeMix(payload))).toEqual(payload)
-    expect(spotifySearch("Feist", "Mushaboom")).toBe("https://open.spotify.com/search/Feist%20Mushaboom")
+  })
+
+  it("finds the songs that are on this device and leaves gaps for the rest", () => {
+    const tracks = [{ id: "1", artist: "Björk", title: "Venus" }]
+    expect(matchMix([["Feist", "Mushaboom"], ["björk ", "VENUS"]], tracks)).toEqual([null, tracks[0]])
   })
 
   it("caps a mix at 50 songs and omits an empty name", () => {

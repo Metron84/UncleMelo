@@ -3,6 +3,7 @@ import type { LibraryView } from "../app/useLibrary.ts"
 import type { ScanProgress } from "../library/builder.ts"
 import { handheld } from "../engine/device.ts"
 import { supportsDirectoryPicker } from "../library/folder.ts"
+import { Wordmark } from "./Mark.tsx"
 import { ReadingProgress } from "./ReadingProgress.tsx"
 
 type WelcomeProps = {
@@ -30,11 +31,16 @@ export function Welcome({ view, busy, message, progress, onChoose, onFiles, onRe
   }, [])
 
   return (
-    <main className="mx-auto flex min-h-dvh w-full max-w-[480px] flex-col justify-center bg-bg px-6 text-text">
-      <p className="text-body font-medium">UncleMelo</p>
+    <main data-theme="night" className="relative isolate min-h-dvh overflow-hidden bg-bg text-text">
+      <div className="pointer-events-none absolute inset-0 -z-10 overflow-hidden" aria-hidden="true">
+        <img src="/stage/soul-01.webp" alt="" className="home-picture" />
+        <div className="home-shade absolute inset-0" />
+      </div>
+      <div className="flex min-h-dvh w-full max-w-[520px] flex-col px-5 pb-8 pt-5 lg:px-14">
+      <Wordmark />
       {view !== "loading" && (
         <>
-          <h1 className="mt-8 text-title font-medium">Your music. Your folders. No internet needed.</h1>
+          <h1 className="mt-auto pt-[38vh] text-[32px] font-semibold leading-[1.1]">Your music. Your folders. No internet needed.</h1>
           <p className="mt-4 text-body text-muted">
             {fileChooser
               ? "In Files, hold UncleMelo Music and tap Compress. Then choose the zip here. Several parts can be chosen together. The songs stay on this phone."
@@ -82,6 +88,7 @@ export function Welcome({ view, busy, message, progress, onChoose, onFiles, onRe
           <p className="mt-6 text-meta text-muted">Nothing is uploaded. Files stay where they are.</p>
         </>
       )}
+      </div>
     </main>
   )
 }

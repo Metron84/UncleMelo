@@ -2,9 +2,11 @@ import { useEffect, useRef, useState, type PointerEvent as ReactPointerEvent, ty
 import { moveItem, type RepeatMode, type SleepChoice } from "../app/playback-order.ts"
 import type { ThemeName } from "../app/theme.ts"
 import type { ListeningMode } from "../brain/pick.ts"
-import { genreCover } from "../library/browse.ts"
+import { readPictureTheme, savePictureTheme, themes, type ThemeId } from "../library/stage.ts"
 import type { TrackRecord } from "../library/types.ts"
+import { GlassBar, Wordmark, glyph } from "./Mark.tsx"
 import { SettingsMenu, type HiddenTrack } from "./SettingsMenu.tsx"
+import { Stage } from "./Stage.tsx"
 
 type NowPlayingProps = {
   theme: ThemeName
@@ -22,8 +24,7 @@ type NowPlayingProps = {
   onToggle: () => void
   onPrevious: () => void
   onNext: () => void
-  onOpenLibrary: () => void
-  showLibrary?: boolean
+  onMakeMix: () => void
   onShare?: () => void
   onClose?: () => void
   skipped?: string[]
@@ -76,8 +77,7 @@ export function NowPlaying({
   onToggle,
   onPrevious,
   onNext,
-  onOpenLibrary,
-  showLibrary = true,
+  onMakeMix,
   onShare,
   onClose,
   skipped = [],
@@ -108,21 +108,25 @@ export function NowPlaying({
 }: NowPlayingProps) {
   const [more, setMore] = useState(false)
   const [sleepOpen, setSleepOpen] = useState(false)
-  const colour = genreCover(track?.genre ?? "")
+  const [lookOpen, setLookOpen] = useState(false)
+  const [look, setLook] = useState<ThemeId>(readPictureTheme)
   const repeatLabel = repeat === "one" ? "Repeat one" : repeat === "all" ? "Repeat all" : "Repeat off"
 
   return (
     <main
-      className={`mx-auto flex w-full flex-col bg-bg px-6 text-text ${onClose ? "h-dvh max-w-none" : "min-h-dvh max-w-[480px]"}`}
-      style={onClose ? { paddingTop: "env(safe-area-inset-top, 0px)" } : undefined}
+      data-theme="night"
+      className={`relative isolate mx-auto flex w-full flex-col overflow-hidden bg-bg px-5 text-text ${onClose ? "h-dvh max-w-none" : "min-h-dvh max-w-[480px]"}`}
+      style={{ paddingTop: "calc(env(safe-area-inset-top, 0px) + 8px)", paddingBottom: "calc(env(safe-area-inset-bottom, 0px) + 16px)" }}
     >
-      <header className="flex h-11 items-center justify-between">
+      <Stage songId={track?.id ?? null} theme={look} />
+      <header className="flex h-12 items-center justify-between">
         {onClose ? (
-          <button type="button" className="grid h-11 w-11 place-items-center" aria-label="Close" onClick={onClose}>
+          <button type="button" className="-ml-2 flex h-11 items-center gap-1 pr-3 text-[14px] font-semibold" onClick={onClose}>
             <ChevronDown />
+            Close
           </button>
         ) : (
-          <p className="text-body font-medium">UncleMelo</p>
+          <Wordmark />
         )}
         <div className="flex items-center">
           <button
@@ -131,8 +135,8 @@ export function NowPlaying({
             aria-label={`Listening mode ${mode}. Change mode.`}
             onClick={onCycleMode}
           >
-            <span className="flex h-8 items-center rounded-full border border-line px-3 text-meta text-muted">
-              {mode}
+            <span className="flex h-8 items-center glass rounded-full px-3 text-[13px] font-semibold">
+              Mood: {mode}
             </span>
           </button>
           {!onClose && (
@@ -157,26 +161,42 @@ export function NowPlaying({
         </div>
       </header>
 
-      <div className="relative mx-auto mt-[52px] h-[282px] w-[282px]">
-        <div
-          aria-hidden="true"
-          className="pointer-events-none absolute left-1/2 top-1/2 h-[280px] w-[280px] -translate-x-1/2 -translate-y-1/2 overflow-hidden rounded-full blur-[70px] transition-opacity duration-theme ease-theme"
-          style={{ background: colour, opacity: theme === "night" ? 0.32 : 0.22 }}
-        >
-          {coverUrl && <img src={coverUrl} alt="" className="h-full w-full object-cover" />}
-        </div>
-        <div className="relative h-full w-full overflow-hidden rounded-card shadow-art" style={{ background: colour }}>
-          {coverUrl && <img src={coverUrl} alt="" className="h-full w-full object-cover" />}
-        </div>
+      <div className="relative mt-1 self-end" data-no-swipe>
+        <button type="button" className="glass flex h-11 items-center gap-2 rounded-full px-4 text-[13px] font-semibold" aria-expanded={lookOpen} onClick={() => setLookOpen((open) => !open)}>
+          <PictureIcon />
+          Pictures: {themes.find((item) => item.id === look)?.name}
+        </button>
+        {lookOpen && (
+          <div className="absolute right-0 top-12 z-30 w-48 overflow-hidden rounded-[14px] border border-line bg-surface" role="menu">
+            {themes.map((item) => (
+              <button
+                key={item.id}
+                type="button"
+                role="menuitemradio"
+                aria-checked={item.id === look}
+                className={`block h-11 w-full px-4 text-left text-body ${item.id === look ? "text-accent" : ""}`}
+                onClick={() => {
+                  setLook(item.id)
+                  savePictureTheme(item.id)
+                  setLookOpen(false)
+                }}
+              >
+                {item.name}
+              </button>
+            ))}
+          </div>
+        )}
       </div>
 
-      <div className="mt-10 flex items-start gap-2">
+      <div className="mt-auto flex items-end gap-3 pt-[36vh]">
+        {coverUrl && <img src={coverUrl} alt="" className="h-14 w-14 shrink-0 rounded-[8px] object-cover" />}
         <div className="min-w-0 flex-1">
-          <h1 className="text-title font-medium">{track?.title ?? "Nothing playing"}</h1>
-          <p className="text-body text-muted">{track?.artist ?? "Open the library to choose a song"}</p>
+          <h1 className="line-clamp-2 text-[30px] font-semibold leading-[1.08]">{track?.title ?? "Nothing playing"}</h1>
+          <p className="mt-1 truncate text-[16px] text-muted">{track?.artist ?? "Pick a song to start"}</p>
         </div>
         <div className="relative">
-          <button type="button" className="grid h-11 w-11 place-items-center text-muted" aria-label="More" aria-expanded={more} onClick={() => setMore((open) => !open)} disabled={!track}>
+          <button type="button" className="flex h-11 items-center gap-1 pl-3 text-[13px] text-muted" aria-label="More" aria-expanded={more} onClick={() => setMore((open) => !open)} disabled={!track}>
+            More
             <MoreIcon />
           </button>
           {more && track && (
@@ -200,62 +220,67 @@ export function NowPlaying({
 
       <SeekBar elapsed={elapsed} duration={duration} onSeek={onSeek} />
 
-      <div className="mt-[22px] flex items-center justify-between">
+      <div className="mt-1 flex items-start justify-between">
         <button
           type="button"
-          className={`relative grid h-11 w-11 place-items-center ${shuffle && !shuffleDisabled ? "text-accent" : "text-muted"}`}
+          className={`relative flex h-[60px] w-[60px] flex-col items-center justify-center gap-1 text-[12px] ${shuffle && !shuffleDisabled ? "text-accent" : "text-muted"}`}
           aria-label={shuffleDisabled ? "Uncle is choosing" : shuffle ? "Turn shuffle off" : "Turn shuffle on"}
           aria-pressed={shuffle && !shuffleDisabled}
           onClick={onShuffle}
           disabled={shuffleDisabled || !track}
         >
           <ShuffleIcon />
+          Shuffle
         </button>
-        <button type="button" className="grid h-[52px] w-[52px] place-items-center" aria-label="Previous track" onClick={onPrevious} disabled={!track}>
+        <button type="button" className="flex h-[60px] w-[60px] flex-col items-center justify-center gap-1 text-[12px]" aria-label="Previous track" onClick={onPrevious} disabled={!track}>
           <PreviousIcon />
+          Back
         </button>
         <button
           type="button"
-          className="grid h-[68px] w-[68px] place-items-center rounded-full bg-accent text-on-accent disabled:opacity-60"
+          className="play-round grid h-[70px] w-[70px] place-items-center rounded-full disabled:opacity-60"
           aria-label={playing ? "Pause" : "Play"}
           onClick={onToggle}
           disabled={!track}
         >
           {playing ? <PauseIcon /> : <PlayIcon />}
         </button>
-        <button type="button" className="grid h-[52px] w-[52px] place-items-center" aria-label="Next track" onClick={onNext} disabled={!track}>
+        <button type="button" className="flex h-[60px] w-[60px] flex-col items-center justify-center gap-1 text-[12px]" aria-label="Next track" onClick={onNext} disabled={!track}>
           <NextIcon />
+          Next
         </button>
         <button
           type="button"
-          className={`relative grid h-11 w-11 place-items-center ${repeat === "off" ? "text-muted" : "text-accent"}`}
+          className={`relative flex h-[60px] w-[60px] flex-col items-center justify-center gap-1 text-[12px] ${repeat === "off" ? "text-muted" : "text-accent"}`}
           aria-label={repeatLabel}
           aria-pressed={repeat !== "off"}
           onClick={onRepeat}
           disabled={!track}
         >
           <RepeatIcon />
-          {repeat === "one" && <span className="absolute right-1 top-1 text-[9px] font-medium leading-none">1</span>}
+          {repeat === "one" ? "One song" : repeat === "all" ? "Repeat all" : "Repeat"}
         </button>
       </div>
 
-      <div className="mt-2 flex items-center justify-evenly">
-        <button type="button" className={`grid h-11 w-11 place-items-center ${loved ? "text-accent" : "text-muted"}`} aria-label={loved ? "Loved" : "Love"} aria-pressed={loved} onClick={onLove} disabled={!track}>
+      <div className="mt-1 flex items-center justify-between">
+        <button type="button" className={`flex h-[60px] w-[64px] flex-col items-center justify-center gap-1 text-[12px] ${loved ? "text-accent" : "text-muted"}`} aria-label={loved ? "Loved" : "Love"} aria-pressed={loved} onClick={onLove} disabled={!track}>
           <HeartIcon filled={loved} />
+          {loved ? "Loved" : "Love"}
         </button>
-        <button type="button" className={`grid h-11 w-11 place-items-center ${queueOpen ? "text-accent" : "text-muted"}`} aria-label="Up next" aria-expanded={queueOpen} onClick={() => onQueue(!queueOpen)}>
+        <button type="button" className={`flex h-[60px] w-[64px] flex-col items-center justify-center gap-1 text-[12px] ${queueOpen ? "text-accent" : "text-muted"}`} aria-label="Up next" aria-expanded={queueOpen} onClick={() => onQueue(!queueOpen)}>
           <QueueIcon />
+          Up next
         </button>
         <div className="relative">
           <button
             type="button"
-            className={`relative grid h-11 w-11 place-items-center ${sleepOn ? "text-accent" : "text-muted"}`}
+            className={`relative flex h-[60px] w-[60px] flex-col items-center justify-center gap-1 text-[12px] ${sleepOn ? "text-accent" : "text-muted"}`}
             aria-label={sleepMark ? `Sleep timer, ${sleepMark}` : "Sleep timer"}
             aria-expanded={sleepOpen}
             onClick={() => setSleepOpen((open) => !open)}
           >
             <SleepIcon />
-            {sleepMark && <span className="absolute bottom-0.5 text-[9px] leading-none">{sleepMark}</span>}
+            {sleepMark ? `Sleep ${sleepMark}` : "Sleep"}
           </button>
           {sleepOpen && (
             <SleepMenu
@@ -268,13 +293,14 @@ export function NowPlaying({
         </div>
         <button
           type="button"
-          className={`grid h-11 w-11 place-items-center ${muted ? "text-accent" : "text-muted"}`}
+          className={`flex h-[60px] w-[64px] flex-col items-center justify-center gap-1 text-[12px] ${muted ? "text-accent" : "text-muted"}`}
           aria-label={muted ? "Unmute" : "Mute"}
           aria-pressed={muted}
           title="Mutes UncleMelo. Phone volume buttons still control the system volume."
           onClick={onMute}
         >
           {muted ? <SpeakerOffIcon /> : <SpeakerIcon />}
+          {muted ? "Muted" : "Mute"}
         </button>
       </div>
       {queueOpen && (
@@ -287,35 +313,17 @@ export function NowPlaying({
         />
       )}
 
-      <div className="mt-auto flex flex-col items-center pt-8 text-center">
-        <div className="flex items-center gap-1">
-          <p className="text-meta text-muted">
-            Uncle's pick
-            <span className="mt-1 block">up next</span>
-          </p>
-          {onShare && (
-            <button type="button" className="grid h-11 w-11 place-items-center" aria-label="Share" onClick={onShare}>
-              <ShareIcon />
-            </button>
-          )}
-        </div>
-        {next && (
-          <>
-            <p className="mt-3 text-body">{next.title}</p>
-            <p className="text-meta text-muted">{next.artist}</p>
-            {nextReason && <p className="text-meta text-muted">{nextReason}</p>}
-          </>
-        )}
+      <div className="mt-2">
+        <GlassBar
+          items={[
+            { label: "Make a mix", icon: glyph.mix, onClick: onMakeMix },
+            { label: "Share a mix", icon: glyph.share, onClick: () => onShare?.(), disabled: !onShare },
+          ]}
+        />
       </div>
-
-      {showLibrary && (
-        <div className="flex justify-center pb-6 pt-6">
-          <button type="button" className="flex h-11 w-40 flex-col items-center justify-center gap-1.5" aria-label="Library" onClick={onOpenLibrary}>
-            <span className="h-1 w-10 rounded-full bg-line" aria-hidden="true" />
-            <span className="text-meta text-muted">Library</span>
-          </button>
-        </div>
-      )}
+      <p className="mt-2 min-h-[20px] truncate text-center text-[13px] text-muted">
+        {next ? `Up next: ${next.title}, ${next.artist}${nextReason ? `. ${nextReason}` : ""}` : ""}
+      </p>
     </main>
   )
 }
@@ -335,6 +343,14 @@ function Glyph({ children, size = 22 }: { children: ReactNode; size?: number }) 
     >
       {children}
     </svg>
+  )
+}
+
+function PictureIcon() {
+  return (
+    <Glyph size={17}>
+      <path d="M4 5h16v14H4zM4 16l5-5 4 4 2.5-2.5L20 17" />
+    </Glyph>
   )
 }
 
@@ -359,16 +375,6 @@ function MoonIcon() {
   return (
     <Glyph>
       <path d="M16.2 14.8A6.2 6.2 0 0 1 9.2 7.8 6.4 6.4 0 1 0 16.2 14.8z" />
-    </Glyph>
-  )
-}
-
-function ShareIcon() {
-  return (
-    <Glyph size={20}>
-      <path d="M12 4v9" />
-      <path d="M8.5 7 12 3.75 15.5 7" />
-      <path d="M6 11.5V19h12v-7.5" />
     </Glyph>
   )
 }
@@ -479,7 +485,7 @@ function SpeakerOffIcon() {
 function MoreIcon() {
   return (
     <Glyph size={20}>
-      <path d="M6 12h.01M12 12h.01M18 12h.01" />
+      <path d="M6 12h.01M12 12h.01M18 12h.01" strokeWidth="2.6" />
     </Glyph>
   )
 }
@@ -532,7 +538,7 @@ function SeekBar({ elapsed, duration, onSeek }: { elapsed: number; duration: num
   }
 
   return (
-    <div className="mt-7">
+    <div className="mt-3">
       <div
         ref={bar}
         data-no-swipe
@@ -574,7 +580,7 @@ function SleepMenu({ onChoose }: { onChoose: (choice: SleepChoice) => void }) {
     { id: "off", label: "Off" },
   ]
   return (
-    <div data-no-swipe className="absolute bottom-12 left-1/2 z-30 w-44 -translate-x-1/2 overflow-hidden rounded-[14px] border border-line bg-surface" role="menu">
+    <div data-no-swipe className="absolute bottom-[64px] left-1/2 z-30 w-44 -translate-x-1/2 overflow-hidden rounded-[14px] border border-line bg-surface" role="menu">
       {choices.map((choice) => (
         <button key={choice.id} type="button" role="menuitem" className="block h-11 w-full px-4 text-left text-body" onClick={() => onChoose(choice.id)}>
           {choice.label}

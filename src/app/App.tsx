@@ -1,7 +1,9 @@
 import { lazy, Suspense, useEffect, useRef, useState, type PointerEvent as ReactPointerEvent, type ReactNode } from "react"
 import type { TrackRecord } from "../library/types.ts"
-import { mixUrl, readShareName, shareLink } from "../share/mix.ts"
+import { decodeMix, mixLimit, mixUrl, readShareName, shareLink } from "../share/mix.ts"
 import { LibraryPanel, PhoneMiniPlayer } from "../ui/LibrarySheet.tsx"
+import { Home } from "../ui/Home.tsx"
+import { MakeMix } from "../ui/MakeMix.tsx"
 import { MixPage } from "../ui/MixPage.tsx"
 import { NowPlaying } from "../ui/NowPlaying.tsx"
 import { Welcome } from "../ui/Welcome.tsx"
@@ -26,11 +28,15 @@ function useWideScreen() {
 export default function App() {
   const path = window.location.pathname.replace(/\/$/, "") || "/"
   if (path === "/sync") return <Suspense fallback={null}><DirectSync /></Suspense>
-  if (path === "/mix") return <MixPage />
-  return <Player />
+  return <Player shared={path === "/mix"} />
 }
 
-function Player() {
+type Screen = "home" | "library" | "make" | "shared"
+
+function Player({ shared }: { shared: boolean }) {
+  const [screen, setScreen] = useState<Screen>(shared ? "shared" : "home")
+  const [mix, setMix] = useState(() => (shared ? decodeMix(window.location.hash) : null))
+  const [mixStart, setMixStart] = useState<TrackRecord[]>([])
   const [theme, setTheme] = useState<ThemeName>(() => {
     const initial = readTheme()
     applyTheme(initial)
@@ -67,15 +73,42 @@ function Player() {
   }
 
   useEffect(() => {
+    if (screen !== "shared") return
+    const read = () => setMix(decodeMix(window.location.hash))
+    window.addEventListener("hashchange", read)
+    return () => window.removeEventListener("hashchange", read)
+  }, [screen])
+
+  function show(next: Screen) {
+    if (window.location.pathname !== "/") window.history.replaceState(null, "", "/")
+    setNowPlaying(false)
+    setScreen(next)
+  }
+
+  function makeMix(start: TrackRecord[] = []) {
+    setMixStart(start)
+    show("make")
+  }
+
+  function playAndOpen(list: TrackRecord[], index: number) {
+    playback.playList(list, index)
+    show("library")
+    if (!wide) setNowPlaying(true)
+  }
+
+  useEffect(() => {
     function onKey(event: KeyboardEvent) {
       const target = event.target
       const typing = target instanceof HTMLElement && (target.tagName === "INPUT" || target.tagName === "TEXTAREA" || target.isContentEditable)
       if (event.key === "/" && !typing && !event.metaKey && !event.ctrlKey) {
+        if (screen === "make" || screen === "shared") return
         event.preventDefault()
+        setScreen("library")
         focusSearch()
         return
       }
       if (typing || event.repeat) return
+      if (event.key === " " && target instanceof HTMLElement && target.closest("button, a")) return
       if (wide && !event.metaKey && !event.ctrlKey && !event.altKey) {
         const key = event.key.toLowerCase()
         if (key === "s" || key === "r" || key === "m" || key === "l" || key === "q") {
@@ -99,7 +132,20 @@ function Player() {
     }
     window.addEventListener("keydown", onKey)
     return () => window.removeEventListener("keydown", onKey)
-  }, [playback, wide])
+  }, [playback, screen, wide])
+
+  if (screen === "shared") {
+    return (
+      <MixPage
+        mix={mix}
+        tracks={library.view === "ready" ? library.tracks : []}
+        loading={library.view === "loading"}
+        onPlay={playAndOpen}
+        onHome={() => show("home")}
+        onMake={() => makeMix()}
+      />
+    )
+  }
 
   if (library.view !== "ready") {
     return (
@@ -151,7 +197,11 @@ function Player() {
     onCrossfade: playback.chooseCrossfade,
     hiddenTracks: playback.hiddenTracks,
     onRestoreHidden: playback.restoreHidden,
+    onHome: () => show("home"),
+    onMakeMix: () => makeMix(),
   }
+
+  const playingNow = playback.track ? [playback.track, ...playback.coming.filter((track) => track.id !== playback.track?.id)].slice(0, mixLimit) : []
 
   const player = (
     <NowPlaying
@@ -170,9 +220,8 @@ function Player() {
       onToggle={playback.toggle}
       onPrevious={playback.previous}
       onNext={playback.nextTrack}
-      onOpenLibrary={() => undefined}
-      showLibrary={false}
-      onShare={uncleSongs.length > 0 ? () => void shareMix("Uncle's Pick", uncleSongs) : undefined}
+      onMakeMix={() => makeMix(playback.track ? [playback.track] : [])}
+      onShare={uncleSongs.length > 0 ? () => void shareMix("Uncle's Pick", uncleSongs) : playingNow.length > 0 ? () => void shareMix("What I'm playing", playingNow) : undefined}
       onClose={wide ? undefined : () => setNowPlaying(false)}
       skipped={library.importReport?.skipped ?? []}
       shuffle={playback.shuffle}
@@ -204,6 +253,44 @@ function Player() {
     />
   )
 
+  if (screen === "home") {
+    return (
+      <>
+        <Home
+          count={library.tracks.length}
+          onPlay={() => {
+            playback.letUncleChoose()
+            show("library")
+            if (!wide) setNowPlaying(true)
+          }}
+          onLibrary={() => show("library")}
+          onMix={() => makeMix()}
+          resume={
+            playback.track
+              ? {
+                  title: playback.track.title,
+                  open: () => {
+                    show("library")
+                    if (!wide) setNowPlaying(true)
+                  },
+                }
+              : null
+          }
+        />
+        {library.importToast && <ImportToast text={library.importToast} />}
+      </>
+    )
+  }
+
+  if (screen === "make") {
+    return (
+      <>
+        <MakeMix tracks={library.tracks} start={mixStart} onHome={() => show("home")} onPlay={(list) => playAndOpen(list, 0)} onShare={(title, list) => void shareMix(title, list)} />
+        {toast && <CopiedToast />}
+      </>
+    )
+  }
+
   if (!wide) {
     return (
       <div className="flex h-dvh flex-col bg-bg">
@@ -231,7 +318,7 @@ function Player() {
 
   return (
     <div className="flex h-dvh overflow-hidden bg-bg">
-      <div className="flex h-dvh min-w-0 max-w-[720px] flex-1 flex-col overflow-hidden border-r border-line">
+      <div className="flex h-dvh min-w-0 flex-1 flex-col overflow-hidden border-r border-line">
         <LibraryPanel {...panel} layout="pane" />
       </div>
       <div className="h-dvh w-[420px] shrink-0 overflow-y-auto">{player}</div>
@@ -286,7 +373,8 @@ function SlidingPlayer({ open, onClose, children }: { open: boolean; onClose: ()
 
 function CopiedToast() {
   return (
-    <p className="fixed bottom-6 left-1/2 z-50 -translate-x-1/2 rounded-full bg-surface px-4 py-2 text-meta text-text" role="status">
+    <p style={{ top: "calc(env(safe-area-inset-top, 0px) + 12px)" }}
+      className="fixed left-1/2 z-50 -translate-x-1/2 rounded-full bg-surface px-4 py-2 text-meta text-text" role="status">
       Link copied
     </p>
   )
@@ -296,7 +384,7 @@ function ImportToast({ text }: { text: string }) {
   return (
     <p
       className="fixed left-1/2 z-50 -translate-x-1/2 rounded-full bg-surface px-4 py-2 text-meta text-text"
-      style={{ bottom: "calc(64px + env(safe-area-inset-bottom, 0px) + 12px)" }}
+      style={{ top: "calc(env(safe-area-inset-top, 0px) + 12px)" }}
       role="status"
     >
       {text}

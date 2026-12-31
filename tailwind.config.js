@@ -16,12 +16,12 @@ export default {
         card: "var(--radius)",
       },
       fontFamily: {
-        sans: ["Archivo", "sans-serif"],
+        sans: ["Montserrat", "system-ui", "sans-serif"],
       },
       fontSize: {
         title: ["28px", { lineHeight: "1.15", letterSpacing: "-0.01em" }],
         body: ["15px", { lineHeight: "1.45" }],
-        meta: ["12px", { lineHeight: "1.35", letterSpacing: "0.04em" }],
+        meta: ["13px", { lineHeight: "1.35" }],
       },
       boxShadow: {
         art: "0 24px 60px rgba(0,0,0,.22)",

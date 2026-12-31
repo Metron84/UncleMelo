@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest"
 import { phoneGenreFit } from "./phone-layout.ts"
 
 describe("phone genre layout", () => {
-  it("fits the header and 12 genre tiles on a 390 by 844 screen", () => {
+  it("fits the header and 12 genre rows on a 390 by 844 screen", () => {
     const fit = phoneGenreFit(390, 844)
     expect(fit.fits).toBe(true)
     expect(fit.used).toBeLessThanOrEqual(844)

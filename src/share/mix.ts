@@ -6,6 +6,8 @@ export type MixPayload = {
   s: MixSong[]
 }
 
+export const mixLimit = 50
+
 const shareNameKey = "unclemelo-share-name"
 
 export function readShareName() {
@@ -24,7 +26,7 @@ export function saveShareName(name: string) {
 export function mixPayload(title: string, songs: readonly { artist: string; title: string }[], by: string) {
   const payload: MixPayload = {
     t: title.trim() || "Uncle's Pick",
-    s: songs.slice(0, 50).map((song) => [song.artist, song.title]),
+    s: songs.slice(0, mixLimit).map((song) => [song.artist, song.title]),
   }
   const name = by.trim()
   if (name) payload.by = name
@@ -64,12 +66,18 @@ export function decodeMix(hash: string): MixPayload | null {
   }
 }
 
-export function spotifySearch(artist: string, title: string) {
-  return `https://open.spotify.com/search/${encodeURIComponent(`${artist} ${title}`.trim())}`
+/** Finds a mix's songs among the ones on this device. A song that isn't here is null. */
+export function matchMix<Track extends { artist: string; title: string }>(songs: readonly MixSong[], tracks: readonly Track[]) {
+  const byName = new Map<string, Track>()
+  for (const track of tracks) {
+    const key = songKey(track.artist, track.title)
+    if (!byName.has(key)) byName.set(key, track)
+  }
+  return songs.map(([artist, title]) => byName.get(songKey(artist, title)) ?? null)
 }
 
-export function appleMusicSearch(artist: string, title: string) {
-  return `https://music.apple.com/search?term=${encodeURIComponent(`${artist} ${title}`.trim())}`
+function songKey(artist: string, title: string) {
+  return JSON.stringify([artist, title].map((part) => part.normalize("NFC").trim().toLocaleLowerCase()))
 }
 
 export async function shareLink(title: string, url: string) {
