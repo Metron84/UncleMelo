@@ -11,18 +11,18 @@ const microphone = "/stage/soul-01.webp"
  * A set with no pictures yet shows the microphone in that set's light.
  */
 export const pictureSets: readonly PictureSet[] = [
-  { id: "football-blue", theme: "football", light: "#2f7bff", count: 0 },
-  { id: "epic-quest", theme: "cinema", light: "#7fae8c", count: 0 },
-  { id: "new-york", theme: "basketball", light: "#ff7a1f", count: 0 },
-  { id: "football-red", theme: "football", light: "#e8242c", count: 0 },
-  { id: "time-travel", theme: "cinema", light: "#35c9ff", count: 0 },
-  { id: "boston", theme: "basketball", light: "#16a34a", count: 0 },
-  { id: "football-black", theme: "football", light: "#8f959c", count: 0 },
-  { id: "school-of-magic", theme: "cinema", light: "#b07cff", count: 0 },
-  { id: "san-antonio", theme: "basketball", light: "#b9c0c8", count: 0 },
-  { id: "crime-family", theme: "cinema", light: "#c8802f", count: 0 },
-  { id: "chicago", theme: "basketball", light: "#d5163a", count: 0 },
-  { id: "los-angeles", theme: "basketball", light: "#8a3ffc", count: 0 },
+  { id: "football-blue", theme: "football", light: "#2f7bff", count: 1 },
+  { id: "epic-quest", theme: "cinema", light: "#7fae8c", count: 1 },
+  { id: "new-york", theme: "basketball", light: "#ff7a1f", count: 1 },
+  { id: "football-red", theme: "football", light: "#e8242c", count: 1 },
+  { id: "time-travel", theme: "cinema", light: "#35c9ff", count: 1 },
+  { id: "boston", theme: "basketball", light: "#16a34a", count: 1 },
+  { id: "football-black", theme: "football", light: "#8f959c", count: 1 },
+  { id: "school-of-magic", theme: "cinema", light: "#b07cff", count: 1 },
+  { id: "san-antonio", theme: "basketball", light: "#b9c0c8", count: 1 },
+  { id: "crime-family", theme: "cinema", light: "#c8802f", count: 1 },
+  { id: "chicago", theme: "basketball", light: "#d5163a", count: 1 },
+  { id: "los-angeles", theme: "basketball", light: "#8a3ffc", count: 1 },
 ]
 
 export const themes: readonly { id: ThemeId; name: string }[] = [
