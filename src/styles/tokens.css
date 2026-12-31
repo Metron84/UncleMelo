@@ -4,21 +4,21 @@
   --radius: 20px;
   --ease: cubic-bezier(0.2, 0.8, 0.2, 1);
   --dur: 300ms;
-  --bg: #020611;
-  --surface: #0b1a36;
+  --bg: #0c2148;
+  --surface: #17366f;
   --text: #f2ede4;
-  --muted: #a9b6cc;
-  --line: #1d2f52;
+  --muted: #c3cfe4;
+  --line: #33548f;
 }
 
 [data-theme="night"] {
   --accent: #8db8ee;
   --on-accent: #0b1f45;
-  --bg: #020611;
-  --surface: #0b1a36;
+  --bg: #0c2148;
+  --surface: #17366f;
   --text: #f2ede4;
-  --muted: #a9b6cc;
-  --line: #1d2f52;
+  --muted: #c3cfe4;
+  --line: #33548f;
 }
 
 [data-theme="day"] {
