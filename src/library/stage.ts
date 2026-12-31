@@ -11,18 +11,18 @@ const microphone = "/stage/soul-01.webp"
  * A set with no pictures yet shows the microphone in that set's light.
  */
 export const pictureSets: readonly PictureSet[] = [
-  { id: "football-blue", theme: "football", light: "#2f7bff", count: 1 },
-  { id: "epic-quest", theme: "cinema", light: "#7fae8c", count: 1 },
-  { id: "new-york", theme: "basketball", light: "#ff7a1f", count: 1 },
-  { id: "football-red", theme: "football", light: "#e8242c", count: 1 },
-  { id: "time-travel", theme: "cinema", light: "#35c9ff", count: 1 },
-  { id: "boston", theme: "basketball", light: "#16a34a", count: 1 },
-  { id: "football-black", theme: "football", light: "#8f959c", count: 1 },
-  { id: "school-of-magic", theme: "cinema", light: "#b07cff", count: 1 },
-  { id: "san-antonio", theme: "basketball", light: "#b9c0c8", count: 1 },
-  { id: "crime-family", theme: "cinema", light: "#c8802f", count: 1 },
-  { id: "chicago", theme: "basketball", light: "#d5163a", count: 1 },
-  { id: "los-angeles", theme: "basketball", light: "#8a3ffc", count: 1 },
+  { id: "football-blue", theme: "football", light: "#2f7bff", count: 2 },
+  { id: "epic-quest", theme: "cinema", light: "#7fae8c", count: 2 },
+  { id: "new-york", theme: "basketball", light: "#ff7a1f", count: 2 },
+  { id: "football-red", theme: "football", light: "#e8242c", count: 2 },
+  { id: "time-travel", theme: "cinema", light: "#35c9ff", count: 2 },
+  { id: "boston", theme: "basketball", light: "#16a34a", count: 2 },
+  { id: "football-black", theme: "football", light: "#8f959c", count: 2 },
+  { id: "school-of-magic", theme: "cinema", light: "#b07cff", count: 2 },
+  { id: "san-antonio", theme: "basketball", light: "#b9c0c8", count: 2 },
+  { id: "crime-family", theme: "cinema", light: "#c8802f", count: 2 },
+  { id: "chicago", theme: "basketball", light: "#d5163a", count: 2 },
+  { id: "los-angeles", theme: "basketball", light: "#8a3ffc", count: 2 },
 ]
 
 export const themes: readonly { id: ThemeId; name: string }[] = [
@@ -39,12 +39,12 @@ const views = [
   { scale: 1.6, origin: "78% 90%" },
 ] as const
 
-/** Goes round the sets one picture at a time, so two songs in a row never come from the same set. */
+/** Newest pictures first. Goes round the sets one picture at a time, so two songs in a row never come from the same set. */
 export function stageShots(theme: ThemeId): StageShot[] {
   const sets = pictureSets.filter((set) => theme === "all" || set.theme === theme)
   const rounds = Math.max(1, ...sets.map((set) => set.count))
   const shots: StageShot[] = []
-  for (let round = 0; round < rounds; round += 1) {
+  for (let round = rounds - 1; round >= 0; round -= 1) {
     sets.forEach((set, index) => {
       if (round < set.count) shots.push({ src: `/stage/${set.id}-${String(round + 1).padStart(2, "0")}.webp`, scale: 1, origin: "50% 0%", light: null })
       else if (set.count === 0 && round === 0) shots.push({ src: microphone, ...views[index % views.length], light: set.light })

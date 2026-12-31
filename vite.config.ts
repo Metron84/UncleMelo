@@ -12,8 +12,8 @@ export default defineConfig({
       manifest: {
         name: "UncleMelo",
         short_name: "UncleMelo",
-        theme_color: "#0c2148",
-        background_color: "#0c2148",
+        theme_color: "#15366f",
+        background_color: "#15366f",
         display: "standalone",
         start_url: "/",
         icons: [
