@@ -1,9 +1,11 @@
 import { useEffect, useRef } from "react"
 import type { LibraryView } from "../app/useLibrary.ts"
 import type { ScanProgress } from "../library/builder.ts"
-import { handheld } from "../engine/device.ts"
+import { handheld, isIosPlayback } from "../engine/device.ts"
 import { supportsDirectoryPicker } from "../library/folder.ts"
-import { Wordmark } from "./Mark.tsx"
+import { runningStandalone } from "../library/zip.ts"
+import { Crate } from "./Crate.tsx"
+import { glyph, Icon, Wordmark } from "./Mark.tsx"
 import { ReadingProgress } from "./ReadingProgress.tsx"
 
 type WelcomeProps = {
@@ -19,75 +21,92 @@ type WelcomeProps = {
 
 export function Welcome({ view, busy, message, progress, onChoose, onFiles, onReconnect, onCancel }: WelcomeProps) {
   const reconnecting = view === "reconnect"
-  const fileChooser = !supportsDirectoryPicker()
+  const working = busy || progress !== null
+  const ios = isIosPlayback()
+  const phone = handheld()
+  const installFirst = ios && !runningStandalone() && !reconnecting
   const inputRef = useRef<HTMLInputElement>(null)
 
+  // iPhone and iPad pick songs or a zip. Everything else picks the whole folder.
   useEffect(() => {
     const input = inputRef.current
-    const iphone = /iPhone|iPad|iPod/.test(navigator.userAgent)
-    if (!input || iphone || !("webkitdirectory" in HTMLInputElement.prototype)) return
+    if (!input || ios || !("webkitdirectory" in HTMLInputElement.prototype)) return
     input.setAttribute("webkitdirectory", "")
     input.setAttribute("directory", "")
-  }, [])
+  }, [ios])
+
+  function add() {
+    if (reconnecting) onReconnect()
+    else if (supportsDirectoryPicker()) onChoose()
+    else inputRef.current?.click()
+  }
+
+  if (view === "loading") {
+    return (
+      <main data-theme="night" className="welcome">
+        <Wordmark />
+      </main>
+    )
+  }
+
+  const title = reconnecting ? "Welcome back. Same records?" : working ? "Filling the crate" : "Uncle Melo needs your records"
+  const intro = reconnecting
+    ? "Your browser wants a yes from you before it opens your music folder again."
+    : `Add your songs once. They play from this ${phone ? "phone" : "computer"}, even with no internet.`
 
   return (
-    <main data-theme="night" className="relative isolate min-h-dvh overflow-hidden bg-bg text-text">
-      <div className="pointer-events-none absolute inset-0 -z-10 overflow-hidden" aria-hidden="true">
-        <img src="/stage/soul-01.webp" alt="" className="home-picture" />
-        <div className="home-shade absolute inset-0" />
-      </div>
-      <div className="flex min-h-dvh w-full max-w-[520px] flex-col px-5 pb-8 pt-5 lg:px-14">
+    <main data-theme="night" className="welcome">
       <Wordmark />
-      {view !== "loading" && (
-        <>
-          <h1 className="mt-auto pt-[38vh] text-[32px] font-semibold leading-[1.1]">Your music. Your folders. No internet needed.</h1>
-          <p className="mt-4 text-body text-muted">
-            {fileChooser
-              ? "In Files, hold UncleMelo Music and tap Compress. Then choose the zip here. Several parts can be chosen together. The songs stay on this phone."
-              : "Point UncleMelo at your UncleMelo Music folder once."}
-          </p>
-          {progress ? (
-            <ReadingProgress done={progress.done} total={progress.total} label={progress.label} onCancel={onCancel} />
-          ) : fileChooser && !reconnecting ? (
+      <div className="welcome-body">
+        <Crate still={working} />
+        <div className="welcome-words">
+          <h1>{title}</h1>
+          {!working && <p className="welcome-intro">{intro}</p>}
+          {progress && <ReadingProgress done={progress.done} total={progress.total} label={progress.label} onCancel={onCancel} />}
+          {busy && !progress && <p className="welcome-intro" role="status">Reading your music</p>}
+          {message && <p className="welcome-message" role="status">{message}</p>}
+          {!working && (
             <>
-              <button
-                type="button"
-                className="mt-8 h-12 self-start rounded-full bg-accent px-6 text-body font-medium text-on-accent disabled:opacity-60"
-                onClick={() => inputRef.current?.click()}
-                disabled={busy}
-              >
-                Choose the zip
-              </button>
-              <input
-                ref={inputRef}
-                type="file"
-                multiple
-                className="hidden"
-                onChange={(event) => {
-                  const files = event.target.files
-                  if (files && files.length > 0) onFiles(files)
-                  event.target.value = ""
-                }}
-              />
-              <p className="mt-4 text-meta text-muted">The phone needs free space for the zip, plus a little extra.</p>
+              {installFirst && (
+                <div className="welcome-first">
+                  <Icon size={26}>{glyph.phone}</Icon>
+                  <p>
+                    <strong>Do this first</strong>
+                    Open the Share menu and tap Add to Home Screen. Then open Uncle Melo from there, because songs added here stay in this browser.
+                  </p>
+                </div>
+              )}
+              <div className="welcome-actions">
+                <button type="button" className="welcome-main" onClick={add}>
+                  <Icon size={22}>{ios ? glyph.plus : glyph.folder}</Icon>
+                  {reconnecting ? "Reconnect my music" : ios ? "Add my songs" : "Choose my music folder"}
+                </button>
+                <a href="/sync" className="welcome-second">
+                  <Icon size={22}>{phone ? glyph.laptop : glyph.phone}</Icon>
+                  {phone ? "Get songs from my laptop" : "Send songs to my phone"}
+                </a>
+              </div>
+              {ios && !reconnecting && (
+                <p className="welcome-note">
+                  <strong>Got a whole folder?</strong> In the Files app, hold the folder and tap Compress. Then tap Add my songs and pick the zip. You need enough free space for a second copy.
+                </p>
+              )}
+              <p className="welcome-note">Nothing is uploaded. Your music stays yours.</p>
             </>
-          ) : (
-            <button
-              type="button"
-              className="mt-8 h-12 self-start rounded-full bg-accent px-6 text-body font-medium text-on-accent disabled:opacity-60"
-              onClick={reconnecting ? onReconnect : onChoose}
-              disabled={busy}
-              aria-busy={busy}
-            >
-              {reconnecting ? "Reconnect music" : "Build my library"}
-            </button>
           )}
-          {busy && !progress && <p className="mt-6 text-body">Reading your music</p>}
-          {message && <p className="mt-4 whitespace-pre-line text-body text-muted">{message}</p>}
-          <a href="/sync" className="mt-6 self-start rounded-full border border-line px-5 py-3 text-body">{handheld() ? "Get songs from my laptop" : "Send songs to my phone"}</a>
-          <p className="mt-6 text-meta text-muted">Nothing is uploaded. Files stay where they are.</p>
-        </>
-      )}
+          <input
+            ref={inputRef}
+            type="file"
+            multiple
+            className="hidden"
+            aria-label="Add my songs"
+            onChange={(event) => {
+              const files = event.target.files
+              if (files && files.length > 0) onFiles(files)
+              event.target.value = ""
+            }}
+          />
+        </div>
       </div>
     </main>
   )
