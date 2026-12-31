@@ -71,22 +71,3 @@ export function savePictureTheme(theme: ThemeId) {
     // The choice still holds until the app is closed.
   }
 }
-
-const genreLights: Record<string, string> = {
-  "Hip-Hop": "#f08a2c",
-  "Electronic & Dance": "#12d6c4",
-  Rock: "#ee3b22",
-  Pop: "#ff4d92",
-  "Indie & Alternative": "#f0cf3d",
-  Folk: "#f0782c",
-  "Indie Folk": "#9fd07a",
-  "Singer-Songwriter": "#f0b85a",
-  "Country & Bluegrass": "#e6a03c",
-  "Soundtrack & Score": "#f2e6c4",
-  Unsorted: "#d9ad62",
-}
-
-/** Null means the microphone keeps its own blue. */
-export function genreLight(genre: string) {
-  return genreLights[genre] ?? null
-}

@@ -14,6 +14,7 @@ import {
 import {
   advanceIndex,
   comingTracks,
+  fisherYates,
   nextRepeat,
   restoredPlayback,
   shuffleRemaining,
@@ -42,8 +43,9 @@ import {
   subscribePlayback,
   type Handoff,
 } from "../engine/player.ts"
-import { artworkFor, genreSquareUrl } from "../library/artwork.ts"
-import { genreCover, sortLibrary } from "../library/browse.ts"
+import { artworkFor } from "../library/artwork.ts"
+import { sortLibrary } from "../library/browse.ts"
+import { lockScreenScene } from "../library/genre-art.ts"
 import {
   deleteHidden,
   loadAllCovers,
@@ -126,6 +128,9 @@ export function usePlayback(
   const sessionRef = useRef<Session | null>(null)
   const armedRef = useRef<TrackRecord | null>(null)
   const coversRef = useRef(new Map<string, CoverArt>())
+  const wantedArt = useRef<TrackRecord[]>([])
+  const checkedArt = useRef(new Set<string>())
+  const readingArt = useRef(false)
   const booted = useRef(false)
   const lostAccess = useRef(onPermissionLost)
   const sessionFileRef = useRef(sessionFile)
@@ -326,7 +331,7 @@ export function usePlayback(
   }
 
   function sessionArt(track: TrackRecord) {
-    return coversRef.current.get(track.id) ?? { url: genreSquareUrl(genreCover(track.genre)), type: "image/png" }
+    return coversRef.current.get(track.id) ?? { url: lockScreenScene(track.genre), type: "image/jpeg" }
   }
 
   function showCover(track: TrackRecord) {
@@ -345,6 +350,38 @@ export function usePlayback(
     if (currentRef.current?.id === track.id) {
       setCoverUrl(art.url)
       publishSession(track)
+    }
+  }
+
+  /** Reads the covers for the songs on screen, one file at a time. A newer list replaces an older one. */
+  function wantArt(list: TrackRecord[]) {
+    wantedArt.current = list.filter((track) => !coversRef.current.has(track.id) && !checkedArt.current.has(track.id))
+    if (!readingArt.current) void readWantedArt()
+  }
+
+  async function readWantedArt() {
+    readingArt.current = true
+    try {
+      for (let track = wantedArt.current.shift(); track; track = wantedArt.current.shift()) {
+        checkedArt.current.add(track.id)
+        const file = await quietFile(track)
+        if (file && !coversRef.current.has(track.id)) await warmCover(track, file)
+      }
+    } finally {
+      readingArt.current = false
+    }
+  }
+
+  /** Like resolveTrack, but a missing file is no news to the listener. */
+  async function quietFile(track: TrackRecord) {
+    try {
+      const local = sessionFileRef.current?.(track.path)
+      if (local) return local
+      const stored = phoneStorageAvailable() ? await phoneFile(track.path) : null
+      if (stored) return stored
+      return directoryRef.current ? await resolveTrackFile(directoryRef.current, track.path) : null
+    } catch {
+      return null
     }
   }
 
@@ -416,6 +453,10 @@ export function usePlayback(
         const nextAt = (at + 1) % list.length
         indexRef.current = nextAt
         setIndex(nextAt)
+      } else if (!endlessRef.current && list.some((track, place) => place > at && track.id === armed.id)) {
+        // Shuffle changed the order after this song was made ready. Slot it in and carry on down the list.
+        const rest = list.slice(at + 1).filter((track) => track.id !== armed.id)
+        writeQueue([...list.slice(0, at + 1), armed, ...rest], at + 1)
       } else {
         endlessRef.current = true
         setEndless(true)
@@ -683,8 +724,29 @@ export function usePlayback(
     void goTo(choice.track, [choice.track], 0)
   }
 
+  /** Uncle was picking one song at a time. Shuffle takes over with the same songs, mixed up. */
+  function shuffleFromUncle() {
+    const playing = currentRef.current
+    if (!playing) return
+    const from = scopeRef.current ?? tracksRef.current
+    const others = from.filter((track) => track.id !== playing.id && !hiddenRef.current.has(track.id))
+    originalRef.current = sortLibrary([playing, ...others])
+    scopeRef.current = null
+    setScope(null)
+    setScopePlayed([])
+    endlessRef.current = false
+    setEndless(false)
+    shuffleRef.current = true
+    setShuffle(true)
+    void saveShuffle(true)
+    writeQueue([playing, ...fisherYates(others, Math.random)], 0)
+  }
+
   function toggleShuffle() {
-    if (endlessRef.current) return
+    if (endlessRef.current) {
+      shuffleFromUncle()
+      return
+    }
     const next = !shuffleRef.current
     shuffleRef.current = next
     setShuffle(next)
@@ -869,12 +931,13 @@ export function usePlayback(
     addToQueue: (track: TrackRecord) => rememberQueue(track, "end"),
     shuffleGroup,
     art,
+    wantArt,
     history,
     cycleMode,
     letUncleChoose,
     endless,
     scope,
-    shuffle,
+    shuffle: shuffle && !endless,
     repeat,
     muted,
     loved: current ? loved.has(current.id) : false,

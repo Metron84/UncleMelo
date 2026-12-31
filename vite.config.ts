@@ -23,7 +23,7 @@ export default defineConfig({
         ],
       },
       workbox: {
-        globPatterns: ["**/*.{js,css,html,svg,png,webp,ico,woff2}"],
+        globPatterns: ["**/*.{js,css,html,svg,png,jpg,webp,ico,woff2}"],
         globIgnores: ["**/*.{mp3,m4a,aac,flac,wav,ogg,opus,webm}", "stage/!(soul-01).webp"],
         navigateFallback: "index.html",
         runtimeCaching: [

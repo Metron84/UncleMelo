@@ -1,13 +1,16 @@
 import { lazy, Suspense, useEffect, useRef, useState, type PointerEvent as ReactPointerEvent, type ReactNode } from "react"
+import { mixTracks } from "../library/mixes.ts"
 import type { TrackRecord } from "../library/types.ts"
 import { decodeMix, mixLimit, mixUrl, readShareName, shareLink } from "../share/mix.ts"
 import { LibraryPanel, PhoneMiniPlayer } from "../ui/LibrarySheet.tsx"
+import { AddToMix } from "../ui/AddToMix.tsx"
 import { Home } from "../ui/Home.tsx"
 import { MakeMix } from "../ui/MakeMix.tsx"
 import { MixPage } from "../ui/MixPage.tsx"
 import { NowPlaying } from "../ui/NowPlaying.tsx"
 import { Welcome } from "../ui/Welcome.tsx"
 import { applyTheme, readTheme, saveTheme, type ThemeName } from "./theme.ts"
+import { newMixId, useMixes } from "./useMixes.ts"
 import { useLibrary } from "./useLibrary.ts"
 import { usePlayback } from "./usePlayback.ts"
 
@@ -36,7 +39,9 @@ type Screen = "home" | "library" | "make" | "shared"
 function Player({ shared }: { shared: boolean }) {
   const [screen, setScreen] = useState<Screen>(shared ? "shared" : "home")
   const [mix, setMix] = useState(() => (shared ? decodeMix(window.location.hash) : null))
-  const [mixStart, setMixStart] = useState<TrackRecord[]>([])
+  const [draft, setDraft] = useState<{ id: string; name: string; start: TrackRecord[] }>({ id: "", name: "", start: [] })
+  const [mixTrack, setMixTrack] = useState<TrackRecord | null>(null)
+  const saved = useMixes()
   const [theme, setTheme] = useState<ThemeName>(() => {
     const initial = readTheme()
     applyTheme(initial)
@@ -86,7 +91,14 @@ function Player({ shared }: { shared: boolean }) {
   }
 
   function makeMix(start: TrackRecord[] = []) {
-    setMixStart(start)
+    setDraft({ id: newMixId(), name: "", start })
+    show("make")
+  }
+
+  function editMix(id: string) {
+    const mix = saved.mixes.find((item) => item.id === id)
+    if (!mix) return
+    setDraft({ id, name: mix.name, start: mixTracks(mix, library.tracks) })
     show("make")
   }
 
@@ -199,7 +211,21 @@ function Player({ shared }: { shared: boolean }) {
     onRestoreHidden: playback.restoreHidden,
     onHome: () => show("home"),
     onMakeMix: () => makeMix(),
+    mixes: saved.mixes.map((mix) => ({ id: mix.id, name: mix.name, tracks: mixTracks(mix, library.tracks) })),
+    onEditMix: editMix,
+    onAddToMix: setMixTrack,
+    onNeedArt: playback.wantArt,
   }
+
+  const mixSheet = mixTrack && (
+    <AddToMix
+      track={mixTrack}
+      mixes={saved.mixes}
+      onToggle={(id) => saved.toggleSong(id, mixTrack.id)}
+      onCreate={(name) => saved.save(newMixId(), name, [mixTrack.id])}
+      onClose={() => setMixTrack(null)}
+    />
+  )
 
   const playingNow = playback.track ? [playback.track, ...playback.coming.filter((track) => track.id !== playback.track?.id)].slice(0, mixLimit) : []
 
@@ -221,11 +247,11 @@ function Player({ shared }: { shared: boolean }) {
       onPrevious={playback.previous}
       onNext={playback.nextTrack}
       onMakeMix={() => makeMix(playback.track ? [playback.track] : [])}
+      onAddToMix={() => setMixTrack(playback.track)}
       onShare={uncleSongs.length > 0 ? () => void shareMix("Uncle's Pick", uncleSongs) : playingNow.length > 0 ? () => void shareMix("What I'm playing", playingNow) : undefined}
       onClose={wide ? undefined : () => setNowPlaying(false)}
       skipped={library.importReport?.skipped ?? []}
       shuffle={playback.shuffle}
-      shuffleDisabled={playback.endless}
       onShuffle={playback.toggleShuffle}
       repeat={playback.repeat}
       onRepeat={playback.cycleRepeat}
@@ -285,7 +311,18 @@ function Player({ shared }: { shared: boolean }) {
   if (screen === "make") {
     return (
       <>
-        <MakeMix tracks={library.tracks} start={mixStart} onHome={() => show("home")} onPlay={(list) => playAndOpen(list, 0)} onShare={(title, list) => void shareMix(title, list)} />
+        <MakeMix
+          key={draft.id}
+          tracks={library.tracks}
+          start={draft.start}
+          startName={draft.name}
+          saved={saved.mixes.some((mix) => mix.id === draft.id)}
+          onHome={() => show("home")}
+          onPlay={(list) => playAndOpen(list, 0)}
+          onShare={(title, list) => void shareMix(title, list)}
+          onSave={async (name, list) => (await saved.save(draft.id, name, list.map((track) => track.id))).name}
+          onDelete={() => void saved.remove(draft.id).then(() => show("library"))}
+        />
         {toast && <CopiedToast />}
       </>
     )
@@ -294,7 +331,7 @@ function Player({ shared }: { shared: boolean }) {
   if (!wide) {
     return (
       <div className="flex h-dvh flex-col bg-bg">
-        <LibraryPanel {...panel} layout="phone" />
+        <LibraryPanel {...panel} layout="phone">
         <PhoneMiniPlayer
           track={playback.track}
           coverUrl={playback.coverUrl}
@@ -307,9 +344,11 @@ function Player({ shared }: { shared: boolean }) {
           loved={playback.loved}
           onLove={playback.toggleLove}
         />
+        </LibraryPanel>
         <SlidingPlayer open={nowPlaying} onClose={() => setNowPlaying(false)}>
           {player}
         </SlidingPlayer>
+        {mixSheet}
         {toast && <CopiedToast />}
         {library.importToast && <ImportToast text={library.importToast} />}
       </div>
@@ -322,6 +361,7 @@ function Player({ shared }: { shared: boolean }) {
         <LibraryPanel {...panel} layout="pane" />
       </div>
       <div className="h-dvh w-[420px] shrink-0 overflow-y-auto">{player}</div>
+      {mixSheet}
       {toast && <CopiedToast />}
       {library.importToast && <ImportToast text={library.importToast} />}
     </div>

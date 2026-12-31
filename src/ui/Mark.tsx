@@ -39,6 +39,10 @@ export const glyph = {
   laptop: <path d="M5 5.5h14v10H5zM2.5 19h19" />,
   plus: <path d="M12 5v14M5 12h14" />,
   tick: <path d="M5 12.5l4.5 4.5L19 7.5" />,
+  addToMix: <path d="M4 6h12M4 11h8M4 16h6M17 11.500v9M12.500 16h9" />,
+  save: <path d="M6 4h12v16.500l-6-4.500-6 4.500z" />,
+  mixes: <path d="M7 4h10M5 7.500h14M3.500 11h17v9h-17z" />,
+  search: <path d="M17 10.500a6.500 6.500 0 1 1-13 0 6.500 6.500 0 0 1 13 0zM15.300 15.300 20.500 20.500" />,
 }
 
 export function PlayRound({ label, onClick, disabled }: { label: string; onClick: () => void; disabled?: boolean }) {

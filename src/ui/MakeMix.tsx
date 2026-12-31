@@ -6,8 +6,23 @@ import { GlassBar, Icon, Wordmark, glyph } from "./Mark.tsx"
 
 const step = 60
 
-export function MakeMix({ tracks, start, onHome, onPlay, onShare }: { tracks: TrackRecord[]; start: TrackRecord[]; onHome: () => void; onPlay: (list: TrackRecord[]) => void; onShare: (title: string, list: TrackRecord[]) => void }) {
-  const [name, setName] = useState("")
+type MakeMixProps = {
+  tracks: TrackRecord[]
+  start: TrackRecord[]
+  startName: string
+  saved: boolean
+  onHome: () => void
+  onPlay: (list: TrackRecord[]) => void
+  onShare: (title: string, list: TrackRecord[]) => void
+  /** Resolves with the name the mix was saved under. */
+  onSave: (name: string, list: TrackRecord[]) => Promise<string>
+  onDelete: () => void
+}
+
+export function MakeMix({ tracks, start, startName, saved, onHome, onPlay, onShare, onSave, onDelete }: MakeMixProps) {
+  const [name, setName] = useState(startName)
+  const [status, setStatus] = useState("")
+  const [sure, setSure] = useState(false)
   const [query, setQuery] = useState("")
   const [shown, setShown] = useState(step)
   const [picked, setPicked] = useState<TrackRecord[]>(start)
@@ -17,7 +32,18 @@ export function MakeMix({ tracks, start, onHome, onPlay, onShare }: { tracks: Tr
   const full = picked.length >= mixLimit
   const total = `${picked.length} song${picked.length === 1 ? "" : "s"}`
 
+  async function save() {
+    try {
+      const kept = await onSave(name, picked)
+      setName(kept)
+      setStatus(`Saved. Find ${kept} in My mixes.`)
+    } catch {
+      setStatus("That didn't save. Your phone may be out of space.")
+    }
+  }
+
   function tap(track: TrackRecord) {
+    setStatus("")
     if (ids.has(track.id)) setPicked(picked.filter((item) => item.id !== track.id))
     else if (!full) setPicked([...picked, track])
   }
@@ -32,11 +58,11 @@ export function MakeMix({ tracks, start, onHome, onPlay, onShare }: { tracks: Tr
             Home
           </button>
         </header>
-        <h1 className="mt-2 shrink-0 text-[34px] font-semibold leading-[1.06]">Make a mix</h1>
+        <h1 className="mt-2 shrink-0 text-[34px] font-semibold leading-[1.06]">{saved ? "Your mix" : "Make a mix"}</h1>
         <label htmlFor="mix-name" className="mt-4 shrink-0 text-[15px] font-semibold">
           Name your mix
         </label>
-        <input id="mix-name" value={name} maxLength={40} autoComplete="off" placeholder="Type a name" className="h-12 w-full shrink-0 rounded-none text-[22px] font-semibold placeholder:text-muted" style={{ borderBottom: "1px solid var(--accent)" }} onChange={(event) => setName(event.target.value)} />
+        <input id="mix-name" value={name} maxLength={40} autoComplete="off" placeholder="Type a name" className="h-12 w-full shrink-0 rounded-none text-[22px] font-semibold placeholder:text-muted" style={{ borderBottom: "1px solid var(--accent)" }} onChange={(event) => { setName(event.target.value); setStatus("") }} />
         <label htmlFor="mix-search" className="mt-5 shrink-0 text-[15px] font-semibold">
           Tap songs to add them
         </label>
@@ -82,14 +108,29 @@ export function MakeMix({ tracks, start, onHome, onPlay, onShare }: { tracks: Tr
         </ul>
         <div className="shrink-0 pt-3" style={{ paddingBottom: "calc(env(safe-area-inset-bottom, 0px) + 18px)" }}>
           <p className="mb-2 text-center text-[14px] text-muted" role="status">
-            {full ? `${total}. That is the most a mix can hold.` : picked.length === 0 ? "Add at least one song." : `${total} in this mix.`}
+            {status ? status : full ? `${total}. That is the most a mix can hold.` : picked.length === 0 ? "Add at least one song." : `${total} in this mix.`}
           </p>
           <GlassBar
             items={[
-              { label: "Play it", icon: glyph.play, onClick: () => onPlay(picked), disabled: picked.length === 0 },
-              { label: "Share it", icon: glyph.share, onClick: () => onShare(name.trim() || "My mix", picked), disabled: picked.length === 0 },
+              { label: "Play", icon: glyph.play, onClick: () => { onPlay(picked); void save() }, disabled: picked.length === 0 },
+              { label: "Save", icon: glyph.save, onClick: () => void save(), disabled: picked.length === 0 },
+              {
+                label: "Share",
+                icon: glyph.share,
+                onClick: () => {
+                  // Share first: phones only open the share sheet straight from the tap.
+                  onShare(name.trim() || "My mix", picked)
+                  void save()
+                },
+                disabled: picked.length === 0,
+              },
             ]}
           />
+          {saved && (
+            <button type="button" className="mx-auto mt-2 block h-11 px-4 text-[14px] font-semibold underline underline-offset-4" onClick={() => (sure ? onDelete() : setSure(true))}>
+              {sure ? "Tap again to delete this mix" : "Delete this mix"}
+            </button>
+          )}
         </div>
       </div>
     </main>

@@ -1,15 +1,12 @@
 import { describe, expect, it } from "vitest"
-import { phoneGenreFit } from "./phone-layout.ts"
+import { phoneGenreRows } from "./phone-layout.ts"
 
 describe("phone genre layout", () => {
-  it("fits the header and 12 genre rows on a 390 by 844 screen", () => {
-    const fit = phoneGenreFit(390, 844)
-    expect(fit.fits).toBe(true)
-    expect(fit.used).toBeLessThanOrEqual(844)
+  it("shows at least six genres before scrolling on an iPhone with safe areas", () => {
+    expect(phoneGenreRows(852, 59, 34)).toBeGreaterThanOrEqual(6)
   })
 
-  it("still fits when the iPhone safe areas are included", () => {
-    const fit = phoneGenreFit(390, 844, 47, 34)
-    expect(fit.fits).toBe(true)
+  it("still shows a few on a small phone", () => {
+    expect(phoneGenreRows(667, 20)).toBeGreaterThanOrEqual(4)
   })
 })

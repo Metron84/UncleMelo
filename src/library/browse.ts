@@ -6,33 +6,26 @@ export type BrowseMode = "Genre" | "Decade" | "Artist" | "Collections"
 export const browseModes: readonly BrowseMode[] = ["Genre", "Decade", "Artist", "Collections"]
 
 export const genres = [
-  { name: "Folk", cover: "#7A6440" },
-  { name: "Singer-Songwriter", cover: "#8A6A3B" },
-  { name: "Indie Folk", cover: "#5E6B45" },
-  { name: "Indie & Alternative", cover: "#3D4E66" },
-  { name: "Rock", cover: "#6E4A3C" },
-  { name: "Pop", cover: "#6B3F4E" },
-  { name: "Hip-Hop", cover: "#3E3A4A" },
-  { name: "R&B & Soul", cover: "#58506E" },
-  { name: "Electronic & Dance", cover: "#2F5A66" },
-  { name: "Country & Bluegrass", cover: "#7A5A3A" },
-  { name: "Soundtrack & Score", cover: "#4A4F57" },
-  { name: "Unsorted", cover: "#5A5650" },
+  { name: "Folk" },
+  { name: "Singer-Songwriter" },
+  { name: "Indie Folk" },
+  { name: "Indie & Alternative" },
+  { name: "Rock" },
+  { name: "Pop" },
+  { name: "Hip-Hop" },
+  { name: "R&B & Soul" },
+  { name: "Electronic & Dance" },
+  { name: "Country & Bluegrass" },
+  { name: "Soundtrack & Score" },
+  { name: "Unsorted" },
 ] as const
 
 const collectionOrder = ["MrMelo Mix", "The Music of Melo"] as const
 
-const fallbackCover = "#4A4F57"
-
 export type LibraryGroup = {
   name: string
   count: number
-  cover: string | null
   tracks: TrackRecord[]
-}
-
-export function genreCover(name: string) {
-  return genres.find((genre) => genre.name === name)?.cover ?? fallbackCover
 }
 
 export function sortTracks(tracks: readonly TrackRecord[]) {
@@ -69,12 +62,12 @@ function genreGroups(tracks: readonly TrackRecord[]) {
   const map = bucket(tracks, (track) => track.genre)
   const known = new Set<string>(genres.map((genre) => genre.name))
   const listed = genres
-    .map((genre) => groupFrom(genre.name, map.get(genre.name) ?? [], genre.cover))
+    .map((genre) => groupFrom(genre.name, map.get(genre.name) ?? []))
     .filter((group) => group.count > 0)
   const extra = [...map.keys()]
     .filter((name) => !known.has(name) && name.length > 0)
     .sort((a, b) => a.localeCompare(b, undefined, { sensitivity: "base" }))
-    .map((name) => groupFrom(name, map.get(name) ?? [], genreCover(name)))
+    .map((name) => groupFrom(name, map.get(name) ?? []))
   return [...listed, ...extra]
 }
 
@@ -85,7 +78,7 @@ function namedGroups(
 ) {
   const map = bucket(tracks, key)
   return order([...map.keys()].filter((name) => name.length > 0)).map((name) =>
-    groupFrom(name, map.get(name) ?? [], null),
+    groupFrom(name, map.get(name) ?? []),
   )
 }
 
@@ -102,16 +95,15 @@ function collectionGroups(tracks: readonly TrackRecord[], lovedIds?: ReadonlySet
     groupFrom(
       name,
       tracks.filter((track) => track.collections.includes(name)),
-      null,
     ),
   )
   if (!lovedIds) return groups
-  return [groupFrom("Loved", tracks.filter((track) => lovedIds.has(track.id)), "#7A3E3A"), ...groups]
+  return [groupFrom("Loved", tracks.filter((track) => lovedIds.has(track.id))), ...groups]
 }
 
-function groupFrom(name: string, tracks: TrackRecord[], cover: string | null): LibraryGroup {
+function groupFrom(name: string, tracks: TrackRecord[]): LibraryGroup {
   const list = sortTracks(tracks)
-  return { name, count: list.length, cover, tracks: list }
+  return { name, count: list.length, tracks: list }
 }
 
 function bucket(tracks: readonly TrackRecord[], key: (track: TrackRecord) => string) {
@@ -200,10 +192,11 @@ export function artistInitial(name: string) {
 
 function artistGroups(tracks: readonly TrackRecord[]) {
   const map = bucket(tracks, displayArtist)
-  return artistOrder([...map.keys()]).map((name) => groupFrom(name, map.get(name) ?? [], dominantCover(map.get(name) ?? [])))
+  return artistOrder([...map.keys()]).map((name) => groupFrom(name, map.get(name) ?? []))
 }
 
-function dominantCover(tracks: readonly TrackRecord[]) {
+/** The genre most of these songs belong to. */
+export function mainGenre(tracks: readonly TrackRecord[]) {
   const counts = new Map<string, number>()
   for (const track of tracks) counts.set(track.genre, (counts.get(track.genre) ?? 0) + 1)
   let best = ""
@@ -214,7 +207,7 @@ function dominantCover(tracks: readonly TrackRecord[]) {
       count = total
     }
   }
-  return genreCover(best)
+  return best
 }
 
 function decadeOrder(names: string[]) {

@@ -1,5 +1,6 @@
 import Dexie, { type Table } from "dexie"
 import type { ScannedFile } from "./builder.ts"
+import type { SavedMix } from "./mixes.ts"
 import type { TrackRecord } from "./types.ts"
 
 type SettingRecord = {
@@ -50,6 +51,7 @@ class UncleMeloDB extends Dexie {
   imports!: Table<ImportRecord, string>
   loves!: Table<{ id: string }, string>
   hidden!: Table<{ id: string }, string>
+  mixes!: Table<SavedMix, string>
 
   constructor() {
     super("unclemelo")
@@ -69,6 +71,9 @@ class UncleMeloDB extends Dexie {
     this.version(5).stores({
       loves: "id",
       hidden: "id",
+    })
+    this.version(6).stores({
+      mixes: "id",
     })
   }
 }

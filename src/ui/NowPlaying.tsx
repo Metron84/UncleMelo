@@ -4,7 +4,7 @@ import type { ThemeName } from "../app/theme.ts"
 import type { ListeningMode } from "../brain/pick.ts"
 import { readPictureTheme, savePictureTheme, themes, type ThemeId } from "../library/stage.ts"
 import type { TrackRecord } from "../library/types.ts"
-import { GlassBar, Wordmark, glyph } from "./Mark.tsx"
+import { GlassBar, Icon, Wordmark, glyph } from "./Mark.tsx"
 import { SettingsMenu, type HiddenTrack } from "./SettingsMenu.tsx"
 import { Stage } from "./Stage.tsx"
 
@@ -25,11 +25,11 @@ type NowPlayingProps = {
   onPrevious: () => void
   onNext: () => void
   onMakeMix: () => void
+  onAddToMix: () => void
   onShare?: () => void
   onClose?: () => void
   skipped?: string[]
   shuffle: boolean
-  shuffleDisabled: boolean
   onShuffle: () => void
   repeat: RepeatMode
   onRepeat: () => void
@@ -78,11 +78,11 @@ export function NowPlaying({
   onPrevious,
   onNext,
   onMakeMix,
+  onAddToMix,
   onShare,
   onClose,
   skipped = [],
   shuffle,
-  shuffleDisabled,
   onShuffle,
   repeat,
   onRepeat,
@@ -221,17 +221,9 @@ export function NowPlaying({
       <SeekBar elapsed={elapsed} duration={duration} onSeek={onSeek} />
 
       <div className="mt-1 flex items-start justify-between">
-        <button
-          type="button"
-          className={`relative flex h-[60px] w-[60px] flex-col items-center justify-center gap-1 text-[12px] ${shuffle && !shuffleDisabled ? "text-accent" : "text-muted"}`}
-          aria-label={shuffleDisabled ? "Uncle is choosing" : shuffle ? "Turn shuffle off" : "Turn shuffle on"}
-          aria-pressed={shuffle && !shuffleDisabled}
-          onClick={onShuffle}
-          disabled={shuffleDisabled || !track}
-        >
+        <Control label={shuffle ? "Shuffle on" : "Shuffle"} spoken={shuffle ? "Turn shuffle off" : "Turn shuffle on"} on={shuffle} onClick={onShuffle} disabled={!track}>
           <ShuffleIcon />
-          Shuffle
-        </button>
+        </Control>
         <button type="button" className="flex h-[60px] w-[60px] flex-col items-center justify-center gap-1 text-[12px]" aria-label="Previous track" onClick={onPrevious} disabled={!track}>
           <PreviousIcon />
           Back
@@ -249,39 +241,25 @@ export function NowPlaying({
           <NextIcon />
           Next
         </button>
-        <button
-          type="button"
-          className={`relative flex h-[60px] w-[60px] flex-col items-center justify-center gap-1 text-[12px] ${repeat === "off" ? "text-muted" : "text-accent"}`}
-          aria-label={repeatLabel}
-          aria-pressed={repeat !== "off"}
-          onClick={onRepeat}
-          disabled={!track}
-        >
+        <Control label={repeat === "one" ? "One song" : repeat === "all" ? "Repeat all" : "Repeat"} spoken={repeatLabel} on={repeat !== "off"} onClick={onRepeat} disabled={!track}>
           <RepeatIcon />
-          {repeat === "one" ? "One song" : repeat === "all" ? "Repeat all" : "Repeat"}
-        </button>
+        </Control>
       </div>
 
       <div className="mt-1 flex items-center justify-between">
-        <button type="button" className={`flex h-[60px] w-[64px] flex-col items-center justify-center gap-1 text-[12px] ${loved ? "text-accent" : "text-muted"}`} aria-label={loved ? "Loved" : "Love"} aria-pressed={loved} onClick={onLove} disabled={!track}>
+        <Control label={loved ? "Loved" : "Love"} on={loved} onClick={onLove} disabled={!track}>
           <HeartIcon filled={loved} />
-          {loved ? "Loved" : "Love"}
-        </button>
-        <button type="button" className={`flex h-[60px] w-[64px] flex-col items-center justify-center gap-1 text-[12px] ${queueOpen ? "text-accent" : "text-muted"}`} aria-label="Up next" aria-expanded={queueOpen} onClick={() => onQueue(!queueOpen)}>
+        </Control>
+        <Control label="Add to mix" onClick={onAddToMix} disabled={!track}>
+          <Icon size={20}>{glyph.addToMix}</Icon>
+        </Control>
+        <Control label="Up next" on={queueOpen} expanded={queueOpen} onClick={() => onQueue(!queueOpen)}>
           <QueueIcon />
-          Up next
-        </button>
+        </Control>
         <div className="relative">
-          <button
-            type="button"
-            className={`relative flex h-[60px] w-[60px] flex-col items-center justify-center gap-1 text-[12px] ${sleepOn ? "text-accent" : "text-muted"}`}
-            aria-label={sleepMark ? `Sleep timer, ${sleepMark}` : "Sleep timer"}
-            aria-expanded={sleepOpen}
-            onClick={() => setSleepOpen((open) => !open)}
-          >
+          <Control label={sleepMark ? `Sleep ${sleepMark}` : "Sleep"} spoken={sleepMark ? `Sleep timer, ${sleepMark}` : "Sleep timer"} on={sleepOn} expanded={sleepOpen} onClick={() => setSleepOpen((open) => !open)}>
             <SleepIcon />
-            {sleepMark ? `Sleep ${sleepMark}` : "Sleep"}
-          </button>
+          </Control>
           {sleepOpen && (
             <SleepMenu
               onChoose={(choice) => {
@@ -291,17 +269,9 @@ export function NowPlaying({
             />
           )}
         </div>
-        <button
-          type="button"
-          className={`flex h-[60px] w-[64px] flex-col items-center justify-center gap-1 text-[12px] ${muted ? "text-accent" : "text-muted"}`}
-          aria-label={muted ? "Unmute" : "Mute"}
-          aria-pressed={muted}
-          title="Mutes UncleMelo. Phone volume buttons still control the system volume."
-          onClick={onMute}
-        >
+        <Control label={muted ? "Muted" : "Mute"} spoken={muted ? "Unmute" : "Mute"} on={muted} onClick={onMute}>
           {muted ? <SpeakerOffIcon /> : <SpeakerIcon />}
-          {muted ? "Muted" : "Mute"}
-        </button>
+        </Control>
       </div>
       {queueOpen && (
         <QueueSheet
@@ -325,6 +295,24 @@ export function NowPlaying({
         {next ? `Up next: ${next.title}, ${next.artist}${nextReason ? `. ${nextReason}` : ""}` : ""}
       </p>
     </main>
+  )
+}
+
+/** A labelled player button. When it is on, its icon sits in a solid light pill. */
+function Control({ label, spoken = label, on, expanded, onClick, disabled, children }: { label: string; spoken?: string; on?: boolean; expanded?: boolean; onClick: () => void; disabled?: boolean; children: ReactNode }) {
+  return (
+    <button
+      type="button"
+      className={`flex h-[60px] w-[66px] flex-col items-center justify-center gap-1 whitespace-nowrap text-[12px] disabled:opacity-50 ${on ? "font-semibold text-text" : "text-muted"}`}
+      aria-label={spoken}
+      aria-pressed={expanded === undefined ? on : undefined}
+      aria-expanded={expanded}
+      onClick={onClick}
+      disabled={disabled}
+    >
+      <span className={`grid h-7 w-12 place-items-center rounded-full ${on ? "bg-accent text-on-accent" : ""}`}>{children}</span>
+      {label}
+    </button>
   )
 }
 
@@ -416,11 +404,8 @@ function PauseIcon() {
 function ShuffleIcon() {
   return (
     <Glyph size={20}>
-      <path d="M4 7h3.2c2.2 0 3.4 1.1 4.6 2.8L16 16.5h4" />
-      <path d="M16 4.5 20 7.5 16 10.5" />
-      <path d="M4 17h3.2c2.2 0 3.4-1.1 4.6-2.8" />
-      <path d="M14.2 9.2 16 7.5h4" />
-      <path d="M16 13.5 20 16.5 16 19.5" />
+      <path d="M4 17h2.500c1.600 0 2.700-.8 3.600-2.200l3.800-5.600C14.800 7.800 15.900 7 17.500 7H20M17 4l3 3-3 3" />
+      <path d="M4 7h2.500c1.600 0 2.700.8 3.600 2.200l.4.6M13.500 14.200l.4.6c.9 1.400 2 2.200 3.600 2.200H20M17 14l3 3-3 3" />
     </Glyph>
   )
 }

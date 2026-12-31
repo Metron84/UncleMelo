@@ -3,6 +3,7 @@ import { crossfadeOptions } from "../app/playback-order.ts"
 import { handheld, isIosPlayback } from "../engine/device.ts"
 import { readShareName, saveShareName } from "../share/mix.ts"
 import { ReflectiveMark } from "./ReflectiveMark.tsx"
+import { navButton, phoneNav } from "./phone-layout.ts"
 
 export type HiddenTrack = {
   id: string
@@ -20,6 +21,8 @@ type SettingsMenuProps = {
   onCrossfade?: (seconds: number) => void
   hiddenTracks?: HiddenTrack[]
   onRestoreHidden?: (id: string) => void
+  /** Sits in the phone's bottom bar and opens upwards. */
+  bar?: boolean
 }
 
 export function SettingsMenu({
@@ -32,6 +35,7 @@ export function SettingsMenu({
   onCrossfade,
   hiddenTracks = [],
   onRestoreHidden,
+  bar = false,
 }: SettingsMenuProps) {
   const [open, setOpen] = useState(false)
   const [showSkipped, setShowSkipped] = useState(false)
@@ -51,12 +55,16 @@ export function SettingsMenu({
   }, [open])
 
   return (
-    <div className="relative" ref={root}>
-      <button type="button" className="grid h-11 w-11 place-items-center" aria-label="Settings" aria-expanded={open} onClick={() => setOpen((value) => !value)}>
+    <div className={bar ? "flex min-w-0 flex-1" : "relative"} ref={root}>
+      <button type="button" className={bar ? navButton : "grid h-11 w-11 place-items-center"} aria-label="Settings" aria-expanded={open} onClick={() => setOpen((value) => !value)}>
         <GearIcon />
+        {bar && "Settings"}
       </button>
       {open && (
-        <div className="absolute right-0 top-11 z-20 max-h-[70vh] w-72 overflow-y-auto rounded-card border border-line bg-surface p-4 text-left">
+        <div
+          className={`overflow-y-auto rounded-card border border-line bg-surface p-4 text-left ${bar ? "fixed inset-x-3 z-30 max-h-[62vh]" : "absolute right-0 top-11 z-20 max-h-[70vh] w-72"}`}
+          style={bar ? { bottom: `calc(env(safe-area-inset-bottom, 0px) + ${phoneNav + 8}px)` } : undefined}
+        >
           <a href="/sync" className="mb-3 block py-3 text-body">{handheld() ? "Get songs from my laptop" : "Send songs to my phone"}</a>
           {onRescan && (
             <button type="button" className="mb-3 block h-11 text-body disabled:opacity-60" onClick={onRescan} disabled={busy}>
