@@ -6,7 +6,8 @@ import { readPictureTheme, savePictureTheme, themes, type ThemeId } from "../lib
 import type { TrackRecord } from "../library/types.ts"
 import { GlassBar, Icon, Wordmark, glyph } from "./Mark.tsx"
 import { SettingsMenu, type HiddenTrack } from "./SettingsMenu.tsx"
-import { quoteFor, readQuotesOn, saveQuotesOn } from "../library/quotes.ts"
+import { readQuotesOn, saveQuotesOn } from "../library/quotes.ts"
+import { RollingQuote } from "./RollingQuote.tsx"
 import { Stage } from "./Stage.tsx"
 
 type NowPlayingProps = {
@@ -112,7 +113,7 @@ export function NowPlaying({
   const [lookOpen, setLookOpen] = useState(false)
   const [look, setLook] = useState<ThemeId>(readPictureTheme)
   const [quotesOn, setQuotesOn] = useState(readQuotesOn)
-  const quote = track && quotesOn ? quoteFor(track) : null
+  const quoting = track !== null && quotesOn
   const repeatLabel = repeat === "one" ? "Repeat one" : repeat === "all" ? "Repeat all" : "Repeat off"
 
   return (
@@ -122,7 +123,7 @@ export function NowPlaying({
       style={{ paddingTop: "calc(env(safe-area-inset-top, 0px) + 8px)", paddingBottom: "calc(env(safe-area-inset-bottom, 0px) + 16px)" }}
     >
       <Stage songId={track?.id ?? null} theme={look} />
-      {quote && <div className="quote-shade" aria-hidden="true" />}
+      {quoting && <div className="quote-shade" aria-hidden="true" />}
       <header className="flex h-12 items-center justify-between">
         {onClose ? (
           <button type="button" className="-ml-2 flex h-11 items-center gap-1 pr-3 text-[14px] font-semibold" onClick={onClose}>
@@ -206,14 +207,7 @@ export function NowPlaying({
         )}
       </div>
 
-      <div className="mt-auto flex min-h-[calc(36vh-26px)] flex-col justify-end pb-5 pt-4">
-        {quote && (
-          <figure key={quote[0]} className="quote">
-            <blockquote>“{quote[0]}”</blockquote>
-            <figcaption>{quote[1]}</figcaption>
-          </figure>
-        )}
-      </div>
+      <div className="quote-roll">{quoting && <RollingQuote key={track.id} track={track} playing={playing} />}</div>
       <div className="flex items-end gap-3">
         {coverUrl && <img src={coverUrl} alt="" className="h-14 w-14 shrink-0 rounded-[8px] object-cover" />}
         <div className="min-w-0 flex-1">

@@ -311,14 +311,26 @@ export const quotes: readonly Quote[] = [
   ["The hour strikes. Farewell! We shall see each other again!", "Wolfgang Amadeus Mozart"],
 ]
 
-/** The same song always gets the same quote. A song by someone on the list gets one of their own. */
-export function quoteFor(track: Pick<TrackRecord, "id" | "artist">): Quote {
-  const artist = track.artist.toLocaleLowerCase()
-  const own = quotes.filter(([, name]) => artist === name.toLocaleLowerCase() || artist.startsWith(`${name.toLocaleLowerCase()} `))
-  const pool = own.length > 0 ? own : quotes
+const stride = 97
+
+/**
+ * A song always opens with the same quote, and one by its own artist if they are on the list.
+ * Each turn after that brings another, going round the whole list before any repeats.
+ */
+export function quoteFor(track: Pick<TrackRecord, "id" | "artist">, turn = 0): Quote {
   let hash = 2166136261
   for (const char of track.id) hash = Math.imul(hash ^ char.charCodeAt(0), 16777619) >>> 0
-  return pool[hash % pool.length]
+  if (turn === 0) {
+    const artist = track.artist.toLocaleLowerCase()
+    const own = quotes.filter(([, name]) => artist === name.toLocaleLowerCase() || artist.startsWith(`${name.toLocaleLowerCase()} `))
+    if (own.length > 0) return own[hash % own.length]
+  }
+  return quotes[((hash % quotes.length) + turn * stride) % quotes.length]
+}
+
+/** Long enough to read twice without rushing. */
+export function quoteSeconds([text]: Quote) {
+  return 7 + text.length * 0.06
 }
 
 const quotesKey = "unclemelo-quotes"

@@ -14,3 +14,9 @@ test("no quote appears twice and all fit on a phone", () => {
   expect(new Set(quotes.map(([text]) => text)).size).toBe(quotes.length)
   expect(quotes.every(([text]) => text.length <= 110)).toBe(true)
 })
+
+test("the roll goes through every quote before repeating", () => {
+  const song = { id: "abc123", artist: "Someone" }
+  const rolled = quotes.map((_, turn) => quoteFor(song, turn)[0])
+  expect(new Set(rolled).size).toBe(quotes.length)
+})
