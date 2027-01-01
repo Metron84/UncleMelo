@@ -7,7 +7,7 @@ import type { TrackRecord } from "../library/types.ts"
 import { GlassBar, Icon, Wordmark, glyph } from "./Mark.tsx"
 import { SettingsMenu, type HiddenTrack } from "./SettingsMenu.tsx"
 import { readQuotesOn, saveQuotesOn } from "../library/quotes.ts"
-import { RollingQuote } from "./RollingQuote.tsx"
+import { SongQuote } from "./SongQuote.tsx"
 import { Stage } from "./Stage.tsx"
 
 type NowPlayingProps = {
@@ -207,7 +207,7 @@ export function NowPlaying({
         )}
       </div>
 
-      <div className="quote-roll">{quoting && <RollingQuote key={track.id} track={track} playing={playing} />}</div>
+      <div className="quote-space">{quoting && <SongQuote key={track.id} track={track} />}</div>
       <div className="flex items-end gap-3">
         {coverUrl && <img src={coverUrl} alt="" className="h-14 w-14 shrink-0 rounded-[8px] object-cover" />}
         <div className="min-w-0 flex-1">

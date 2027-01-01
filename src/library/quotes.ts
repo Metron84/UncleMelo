@@ -1,3 +1,4 @@
+import { songQuotes } from "./song-quotes.ts"
 import type { TrackRecord } from "./types.ts"
 
 export type Quote = readonly [text: string, name: string]
@@ -6,6 +7,7 @@ export type Quote = readonly [text: string, name: string]
 export const quotes: readonly Quote[] = [
   ["As I would not be a slave, so I would not be a master. This expresses my idea of democracy.", "Abraham Lincoln"],
   ["We shall nobly save, or meanly lose, the last best, hope of earth.", "Abraham Lincoln"],
+  ["I specialize in murders of quiet, domestic interest.", "Agatha Christie"],
   ["One of the luckiest things that can happen to you in life is to have a happy childhood.", "Agatha Christie"],
   ["There’s nothing like boredom to make you write.", "Agatha Christie"],
   ["One must imagine Sisyphus happy.", "Albert Camus"],
@@ -23,6 +25,7 @@ export const quotes: readonly Quote[] = [
   ["Keimer stared like a pig poisoned.", "Benjamin Franklin"],
   ["Sloth, like Rust, consumes faster than Labour wears, while the used Key is always bright", "Benjamin Franklin"],
   ["Pride breakfasted with Plenty, dined with Poverty, and supped with Infamy.", "Benjamin Franklin"],
+  ["Beware of little Expences; a small Leak will sink a great Ship", "Benjamin Franklin"],
   ["As far as me is concerned, I never give it a name. Just play music.", "Bob Marley"],
   ["Because music wide, music go everywhere.", "Bob Marley"],
   ["Confidence is very important.", "Bobby Charlton"],
@@ -31,13 +34,16 @@ export const quotes: readonly Quote[] = [
   ["There is no mystery about my style. My movements are simple, direct, and non-classical.", "Bruce Lee"],
   ["I wanted to be like the nature of water.", "Bruce Lee"],
   ["You need emotional content.", "Bruce Lee"],
+  ["We need more understanding of human nature, because the only real danger that exists is man himself.", "Carl Jung"],
   ["Oh well, that was not a proof to me, but it was a hint, and I took the hint.", "Carl Jung"],
+  ["I know. I don’t need to believe, I know.", "Carl Jung"],
   ["Man cannot stand a meaningless life.", "Carl Jung"],
   ["Who admires a lady’s face who is always smiling?", "Charles Darwin"],
   ["I hate myself I hate clover & I hate Bees—", "Charles Darwin"],
   ["I hate a Barnacle as no man ever did before, not even a Sailor in a slow-sailing ship.", "Charles Darwin"],
   ["A man who dares to waste one hour of time has not discovered the value of life.", "Charles Darwin"],
   ["I was nicknamed “Gas.”", "Charles Darwin"],
+  ["Few persons can have lived a more retired life than we have done.", "Charles Darwin"],
   ["I’ve done a good day’s work.", "Charles Darwin"],
   ["Please, sir, I want some more.", "Charles Dickens"],
   ["I wanted something and didn’t know what it was.", "Charlie Chaplin"],
@@ -47,11 +53,15 @@ export const quotes: readonly Quote[] = [
   ["I am always leaving everything until the last minute, and as a rule no one shows up.", "Charlie Chaplin"],
   ["God be praised, I am myself.", "Charlie Chaplin"],
   ["I am an artist, not a politician.", "Charlie Chaplin"],
+  ["I hate speeches, I can’t make them.", "Charlie Chaplin"],
   ["Seventeen! What an age!", "Charlie Chaplin"],
+  ["I am afraid of my emotions.", "Charlie Chaplin"],
   ["I am being carried on the crest of a wave.", "Charlie Chaplin"],
   ["Being a celebrity has its nice points.", "Charlie Chaplin"],
+  ["I am afraid I am going to make a scene.", "Charlie Chaplin"],
   ["I began to know him, and by the time I walked on stage he was fully born.", "Charlie Chaplin"],
   ["Simplicity is best ... The camera should not intrude.", "Charlie Chaplin"],
+  ["The soul of man has been given wings, and at last he is beginning to fly.", "Charlie Chaplin"],
   ["Wisdom acquisition is a moral duty.", "Charlie Munger"],
   ["The iron rule of life is everybody struggles.", "Charlie Munger"],
   ["I am very good at learning things from dead people.", "Charlie Munger"],
@@ -62,19 +72,20 @@ export const quotes: readonly Quote[] = [
   ["The novel depends for its life on the novels that have been written.", "Cormac McCarthy"],
   ["You can’t plot things out.", "Cormac McCarthy"],
   ["I write what comes to mind.", "Cormac McCarthy"],
-  ["I have two dreams. My first dream is to play in the World Cup.", "Diego Armando Maradona"],
-  ["I’d set myself to score two on Gatti, but now that he called me ‘chubby’ I’m going to put four past him.", "Diego Armando Maradona"],
-  ["There was only one Pelé. The rest of us come in the second rank.", "Diego Armando Maradona"],
-  ["Passarella has to understand that the history of Argentine football was written with long hair.", "Diego Armando Maradona"],
-  ["If I go to the bench (banco = bank), it’s to take out money, mate.", "Diego Armando Maradona"],
-  ["The other day I played a bit of football and realised I’ve got fewer legs than a passport photo.", "Diego Armando Maradona"],
-  ["I’m not talking today, lads. I’ve got fewer words than a telegram.", "Diego Armando Maradona"],
-  ["So far I’ve lived forty years, but they count for seventy.", "Diego Armando Maradona"],
-  ["This isn’t a farewell match. It’s a tribute match. I’m never going to leave football.", "Diego Armando Maradona"],
-  ["I made mistakes and I paid, but the ball does not get stained.", "Diego Armando Maradona"],
-  ["Getting into the box and not being able to shoot at goal is like dancing with your sister.", "Diego Armando Maradona"],
-  ["Results don’t explain everything.", "Diego Armando Maradona"],
-  ["I was Argentine, I am Argentine and I will die Argentine.", "Diego Armando Maradona"],
+  ["I have two dreams. My first dream is to play in the World Cup.", "Diego Maradona"],
+  ["I’d set myself to score two on Gatti, but now that he called me ‘chubby’ I’m going to put four past him.", "Diego Maradona"],
+  ["There was only one Pelé. The rest of us come in the second rank.", "Diego Maradona"],
+  ["Passarella has to understand that the history of Argentine football was written with long hair.", "Diego Maradona"],
+  ["Dalma and Gianinna are my eyes.", "Diego Maradona"],
+  ["If I go to the banco, it’s to take out money, mate.", "Diego Maradona"],
+  ["The other day I played a bit of football and realised I’ve got fewer legs than a passport photo.", "Diego Maradona"],
+  ["I’m not talking today, lads. I’ve got fewer words than a telegram.", "Diego Maradona"],
+  ["So far I’ve lived forty years, but they count for seventy.", "Diego Maradona"],
+  ["This isn’t a farewell match. It’s a tribute match. I’m never going to leave football.", "Diego Maradona"],
+  ["I made mistakes and I paid, but the ball does not get stained.", "Diego Maradona"],
+  ["Getting into the box and not being able to shoot at goal is like dancing with your sister.", "Diego Maradona"],
+  ["Results don’t explain everything.", "Diego Maradona"],
+  ["I was Argentine, I am Argentine and I will die Argentine.", "Diego Maradona"],
   ["I live continually in a reverie of the future.", "Edgar Allan Poe"],
   ["In the marginalia, too, we talk only to ourselves; we therefore talk freshly — boldly — originally...", "Edgar Allan Poe"],
   ["I do not believe that any thought, properly so called, is out of the reach of language.", "Edgar Allan Poe"],
@@ -98,11 +109,14 @@ export const quotes: readonly Quote[] = [
   ["My painting carries within it the message of pain.", "Frida Kahlo"],
   ["Painting completed my life.", "Frida Kahlo"],
   ["Nothing is worth more than laughter and scorn.", "Frida Kahlo"],
+  ["Revolution is the harmony of form and colour.", "Frida Kahlo"],
+  ["What does not kill me makes me stronger.", "Friedrich Nietzsche"],
   ["Without music, life would be an error.", "Friedrich Nietzsche"],
   ["I tell you: one must still have chaos in oneself to be able to give birth to a dancing star.", "Friedrich Nietzsche"],
   ["Help yourself: then everyone else will help you too.", "Friedrich Nietzsche"],
   ["The tape recorder hears but does not listen", "Gabriel García Márquez"],
   ["Good prose is like a windowpane.", "George Orwell"],
+  ["If it is possible to cut a word out, always cut it out.", "George Orwell"],
   ["Break any of these rules sooner than say anything outright barbarous.", "George Orwell"],
   ["He wears a mask, and his face grows to fit it.", "George Orwell"],
   ["To see what is in front of one’s nose needs a constant struggle.", "George Orwell"],
@@ -112,6 +126,7 @@ export const quotes: readonly Quote[] = [
   ["Failure is only the opportunity more intelligently to begin again.", "Henry Ford"],
   ["Machines are to a mechanic what books are to a writer.", "Henry Ford"],
   ["Life, as I see it, is not a location, but a journey.", "Henry Ford"],
+  ["The only foundation of real business is service.", "Henry Ford"],
   ["Every clock in the house shuddered when it saw me coming.", "Henry Ford"],
   ["Plato is my friend — Aristotle is my friend — but my greatest friend is truth.", "Isaac Newton"],
   ["If I have seen further it is by standing on the shoulders of Giants.", "Isaac Newton"],
@@ -129,7 +144,9 @@ export const quotes: readonly Quote[] = [
   ["Men nearly always willingly believe that which they wish to be true.", "Julius Caesar"],
   ["I came, I saw, I conquered.", "Julius Caesar"],
   ["Nothing human is alien to me.", "Karl Marx"],
+  ["Love gives naught but itself and takes naught but from itself.", "Khalil Gibran"],
   ["Your children are not your children.", "Khalil Gibran"],
+  ["You are the bows from which your children as living arrows are sent forth.", "Khalil Gibran"],
   ["Your joy is your sorrow unmasked.", "Khalil Gibran"],
   ["Work is love made visible.", "Khalil Gibran"],
   ["You give but little when you give of your possessions.", "Khalil Gibran"],
@@ -138,6 +155,7 @@ export const quotes: readonly Quote[] = [
   ["A sense of humour is a sense of proportion.", "Khalil Gibran"],
   ["Half of what I say is meaningless, but I say it so that the other half may reach you.", "Khalil Gibran"],
   ["Strange that creatures without backbones have the hardest shells.", "Khalil Gibran"],
+  ["The reality of the other person is not in what he reveals to you, but in what he cannot reveal to you.", "Khalil Gibran"],
   ["What’s there to be happy about? Job’s not finished. Job finished? I don’t think so.", "Kobe Bryant"],
   ["I’ll never back down from the things I said and the things I believe in.", "Louis Armstrong"],
   ["Man, the horn don’t know anything about it.", "Louis Armstrong"],
@@ -151,26 +169,34 @@ export const quotes: readonly Quote[] = [
   ["Oh, it is so beautiful to live life a thousand times!", "Ludwig van Beethoven"],
   ["I live only in my notes; one work is barely there before the next is already begun…", "Ludwig van Beethoven"],
   ["Luck is round as a ball and so naturally does not always fall on the noblest, the best.", "Ludwig van Beethoven"],
+  ["Speak louder, shout, for I am deaf.", "Ludwig van Beethoven"],
   ["Only art, she alone held me back.", "Ludwig van Beethoven"],
   ["I would rather write 10,000 notes than one letter of the alphabet.", "Ludwig van Beethoven"],
   ["From the heart: may it go again to the heart!", "Ludwig van Beethoven"],
+  ["I can live either wholly with you or not at all.", "Ludwig van Beethoven"],
   ["Ever yours ever mine ever ours.", "Ludwig van Beethoven"],
   ["As for me, good heavens, my kingdom is in the air; like the wind often…", "Ludwig van Beethoven"],
+  ["With courage one wins everywhere, if the courage is just.", "Ludwig van Beethoven"],
   ["Why not seize the moment, since it flies away so quickly?", "Ludwig van Beethoven"],
   ["The best way not to think of your affliction is to keep busy.", "Ludwig van Beethoven"],
   ["I am, as always, wholly devoted to my muses and find the happiness of my life only in them.", "Ludwig van Beethoven"],
+  ["There is no such thing as slow freedom. Freedom is like a birth. Till we are fully free we are slaves.", "Mahatma Gandhi"],
   ["The only tyrant I accept in this world is the ‘still small voice’ within me.", "Mahatma Gandhi"],
   ["Freedom is not worth having if it does not connote freedom to err.", "Mahatma Gandhi"],
   ["The weak can never forgive. Forgiveness is the attribute of the strong.", "Mahatma Gandhi"],
   ["Truth never damages a cause that is just.", "Mahatma Gandhi"],
+  ["There is an indefinable mysterious power that pervades everything. I feel it, though I do not see it.", "Mahatma Gandhi"],
   ["Coffee is the only thing I like integrated.", "Malcolm X"],
   ["I trust you seventy percent.", "Malcolm X"],
   ["What counts is what you do.", "Marilyn Monroe"],
   ["I’m not interested in money. I just want to be wonderful.", "Marilyn Monroe"],
   ["I haven’t ended up with a prince, and I’ve never had even one fairy godmother.", "Marilyn Monroe"],
+  ["For one thing, it meant I could live in a more interesting world than the one around me.", "Marilyn Monroe"],
   ["Those who know me better know better. That’s all.", "Marilyn Monroe"],
+  ["I’m beginning to understand myself now. I can face myself more, you might say.", "Marilyn Monroe"],
   ["I’ve spent most of my life running away from myself.", "Marilyn Monroe"],
   ["Then I remembered that the truth is the easiest way out", "Marilyn Monroe"],
+  ["Maybe you can figure it out for yourself if you’ll give it a little thought.", "Marilyn Monroe"],
   ["Yes, but I still don’t know anything about baseball.", "Marilyn Monroe"],
   ["I learned to walk when I was ten months old, and I’ve been walking this way ever since.", "Marilyn Monroe"],
   ["I’ve never come to any conclusion. If I knew, I’d get over it.", "Marilyn Monroe"],
@@ -186,10 +212,12 @@ export const quotes: readonly Quote[] = [
   ["My habits protect my life, but they would assassinate you.", "Mark Twain"],
   ["An actor’s a guy, who if you ain’t talking about him, ain’t listening.", "Marlon Brando"],
   ["Acting is the expression of a neurotic impulse. It’s a bum’s life.", "Marlon Brando"],
+  ["I was surprised as anyone when T-shirts, jeans and leather jackets suddenly became symbols of rebellion.", "Marlon Brando"],
   ["If a studio offered to pay me as much to sweep the floor as it did to act, I’d sweep the floor.", "Marlon Brando"],
   ["I couldn’t hit a note with a baseball bat; some notes I missed by extraordinary margins", "Marlon Brando"],
   ["I’ve seen the Promised Land.", "Martin Luther King Jr."],
   ["I still believe that we shall overcome.", "Martin Luther King Jr."],
+  ["With my head in my hands, I bowed over the kitchen table and prayed aloud.", "Martin Luther King Jr."],
   ["I like to make people happy. That’s what’s great about show business.", "Michael Jackson"],
   ["It’s escapism. You pay your five bucks to get in and sit there and you’re in another world.", "Michael Jackson"],
   ["Forget about the problems in the world. It’s wonderful. It’s entertaining. It’s magic.", "Michael Jackson"],
@@ -197,6 +225,7 @@ export const quotes: readonly Quote[] = [
   ["Then I went up there and I just went crazy.", "Michael Jackson"],
   ["Something ahead of the times. Five steps ahead of what people are thinking.", "Michael Jackson"],
   ["Every Sunday I dance for 30 minutes straight without stopping. I love to do that.", "Michael Jackson"],
+  ["I hate taxidermy shops and all that crap.", "Michael Jackson"],
   ["Steven went straight to the heart. He knows—when in doubt, go for the heart.", "Michael Jackson"],
   ["I never want to drive.", "Michael Jackson"],
   ["By sculpture I mean that which is made by taking away.", "Michelangelo"],
@@ -214,13 +243,16 @@ export const quotes: readonly Quote[] = [
   ["People come and go. Customs, fashions and preferences change.", "Nelson Mandela"],
   ["We shared the joy of living and the pain. We shared ideas, forged common commitments.", "Nelson Mandela"],
   ["Man’s goodness is a flame that can be hidden but never extinguished.", "Nelson Mandela"],
+  ["After a strenuous workout, I felt both mentally and physically lighter.", "Nelson Mandela"],
   ["I have crossed famous rivers.", "Nelson Mandela"],
   ["On the contrary, I have thrived on my thoughts.", "Nikola Tesla"],
   ["I could picture them all as real in my mind.", "Nikola Tesla"],
   ["Ideas came in an uninterrupted stream and the only difficulty I had was to hold them fast.", "Nikola Tesla"],
+  ["I counted the steps in my walks.", "Nikola Tesla"],
   ["The sun is the spring that drives all.", "Nikola Tesla"],
   ["The world moves slowly, and new truths are difficult to see.", "Nikola Tesla"],
   ["Thus slowly, almost imperceptibly, possibility became accomplishment.", "Nikola Tesla"],
+  ["I think that nothing can be more important than interplanetary communication.", "Nikola Tesla"],
   ["Art is the most intense mode of Individualism that the world has known.", "Oscar Wilde"],
   ["In old days men had the rack. Now they have the press.", "Oscar Wilde"],
   ["A map of the world that does not include Utopia is not worth even glancing at.", "Oscar Wilde"],
@@ -237,6 +269,7 @@ export const quotes: readonly Quote[] = [
   ["I never thought I was going to be great.", "Pelé"],
   ["And a word to the young artists: A real friend or mentor is not on your payroll.", "Prince"],
   ["Albums. Remember those? Albums still matter.", "Prince"],
+  ["It stops aging. It makes you live longer. It’s why I have all my hair. It’s why I feel like I’m 18.", "Prince"],
   ["Space is what it’s all about.", "Prince"],
   ["Playing is like breathing now.", "Prince"],
   ["I can hear five albums in my head right now.", "Prince"],
@@ -244,16 +277,20 @@ export const quotes: readonly Quote[] = [
   ["What I like is stuff that I can’t do.", "Prince"],
   ["Oh, I love critics. Because they love me. It’s not a joke.", "Prince"],
   ["Oh no I’m going home to have beans on toast and I’m going to watch EastEnders.", "Princess Diana"],
+  ["He has, quite simply, been my strength and stay all these years.", "Queen Elizabeth II"],
   ["The first principle is that you must not fool yourself—and you are the easiest person to fool.", "Richard Feynman"],
   ["The whole universe is in a glass of wine.", "Richard Feynman"],
   ["I’ve already got the prize. The prize is the pleasure of finding the thing out.", "Richard Feynman"],
   ["I can live with doubt and uncertainty and not knowing.", "Richard Feynman"],
+  ["He literally morphed before the technology existed.", "Robin Williams"],
   ["When I told my father I was going to be an actor, he said, ‘Fine, but study welding just in case.’", "Robin Williams"],
   ["The fun thing was being out there on stage in the total silence. The performance was yours.", "Robin Williams"],
   ["But when you really break through to something, that’s when you get that ‘Ooooh.’", "Robin Williams"],
+  ["I would say the comedy pays the bills and the drama brings the trophies.", "Robin Williams"],
   ["But I always find something—making fun of things just helps you to get you through the day.", "Robin Williams"],
   ["First Dali, after Dali, Picasso, after this, no others.", "Salvador Dalí"],
   ["I enjoy my life every day more.", "Salvador Dalí"],
+  ["In fact, I don’t have a chauffeur.", "Stanley Kubrick"],
   ["Reactions to art are always different because they are always deeply personal.", "Stanley Kubrick"],
   ["The truth of a thing is in the feel of it, not the think of it", "Stanley Kubrick"],
   ["The very meaninglessness of life forces man to create his own meaning.", "Stanley Kubrick"],
@@ -261,13 +298,17 @@ export const quotes: readonly Quote[] = [
   ["So if you feel you are in a black hole, don’t give up – there’s a way out.", "Stephen Hawking"],
   ["I have no idea. People who boast about their IQ are losers.", "Stephen Hawking"],
   ["Again, you can’t connect the dots looking forward. You can only connect them looking backwards", "Steve Jobs"],
+  ["Woz and I started Apple in my parents’ garage when I was 20.", "Steve Jobs"],
   ["Sometimes life’s gonna hit you in the head with a brick. Don’t lose faith.", "Steve Jobs"],
+  ["I’m convinced that the only thing that kept me going was that I loved what I did.", "Steve Jobs"],
   ["You’ve got to find what you love", "Steve Jobs"],
   ["And the only way to do great work is to love what you do.", "Steve Jobs"],
   ["If you haven’t found it yet, keep looking—and don’t settle.", "Steve Jobs"],
   ["Your time is limited, so don’t waste it living someone else’s life.", "Steve Jobs"],
   ["Stay hungry. Stay foolish.", "Steve Jobs"],
+  ["I was born in San Francisco, California, USA, planet Earth, February 24, 1955.", "Steve Jobs"],
   ["Life is brief, and then you die, you know?", "Steve Jobs"],
+  ["So it better be damn good. It better be worth it.", "Steve Jobs"],
   ["I want Star Trek. Just give me Star Trek.", "Steve Jobs"],
   ["I was never so taken aback in my life—I was always afraid of things that worked the first time.", "Thomas Edison"],
   ["Genius is 1 per cent. inspiration and 99 per cent. perspiration.", "Thomas Edison"],
@@ -275,8 +316,10 @@ export const quotes: readonly Quote[] = [
   ["As a cure for worrying, work is better than whisky. Much better.", "Thomas Edison"],
   ["When the doctors bring in the oxygen tanks to keep me going, I’ll quit. Not before.", "Thomas Edison"],
   ["But every difference of opinion is not a difference of principle.", "Thomas Jefferson"],
+  ["I am constantly in my garden or farm", "Thomas Jefferson"],
   ["I cannot live without books", "Thomas Jefferson"],
   ["Someone has a great fire in his soul and nobody ever comes to warm themselves at it", "Vincent van Gogh"],
+  ["In the springtime a bird in a cage knows very well that there’s something he’d be good for", "Vincent van Gogh"],
   ["I’m in a cage, I’m in a cage, and so I lack for nothing, you fools!", "Vincent van Gogh"],
   ["Love that friend, that person, that thing, whatever you like, you’ll be on the right path", "Vincent van Gogh"],
   ["I am not an adventurer by choice but by fate", "Vincent van Gogh"],
@@ -286,14 +329,18 @@ export const quotes: readonly Quote[] = [
   ["We won’t throw any piece of junk at the public. We fight for quality.", "Walt Disney"],
   ["I stop somewhere waiting for you.", "Walt Whitman"],
   ["Look’d up in perfect silence at the stars.", "Walt Whitman"],
+  ["I am to see to it that I do not lose you.", "Walt Whitman"],
+  ["I see the fires already blazing, and pots and kettles over them.", "Walt Whitman"],
   ["It was something that was so natural to me that when I started singing, it was almost like speaking.", "Whitney Houston"],
   ["What’s in your soul is in your soul.", "Whitney Houston"],
   ["I am not always in a sequined gown. I am nobody’s angel.", "Whitney Houston"],
   ["Nobody makes me do anything I don’t want to do. You can’t make me sing something I don’t want to sing.", "Whitney Houston"],
   ["I really think people were hungry for something that just had a melody and some good lyrics.", "Whitney Houston"],
   ["I’m afraid. I don’t want to go out there and fall.", "Whitney Houston"],
+  ["Shall I compare thee to a summer’s day? Thou art more lovely and more temperate.", "William Shakespeare"],
   ["So long as men can breathe or eyes can see, So long lives this, and this gives life to thee.", "William Shakespeare"],
   ["Let me not to the marriage of true minds Admit impediments.", "William Shakespeare"],
+  ["And yet, by heaven, I think my love as rare As any she belied with false compare.", "William Shakespeare"],
   ["All the world’s a stage, And all the men and women merely players.", "William Shakespeare"],
   ["We are such stuff As dreams are made on, and our little life Is rounded with a sleep.", "William Shakespeare"],
   ["The lunatic, the lover, and the poet", "William Shakespeare"],
@@ -302,10 +349,11 @@ export const quotes: readonly Quote[] = [
   ["What’s in a name? That which we call a rose By any other word would smell as sweet.", "William Shakespeare"],
   ["O, for a muse of fire that would ascend", "William Shakespeare"],
   ["Nothing in life is so exhilarating as to be shot at without result.", "Winston Churchill"],
-  ["I like to be merry, but rest assured that I can be as serious as anyone.", "Wolfgang Amadeus Mozart"],
   ["But I can do it through tones; I am a musician.", "Wolfgang Amadeus Mozart"],
+  ["I like to be merry, but rest assured that I can be as serious as anyone.", "Wolfgang Amadeus Mozart"],
   ["…music, even in the most terrible situation, must never offend the ear.", "Wolfgang Amadeus Mozart"],
   ["Because there the music reigns entirely and one forgets everything else.", "Wolfgang Amadeus Mozart"],
+  ["Her whole beauty lies in two little dark eyes and a fine figure.", "Wolfgang Amadeus Mozart"],
   ["If the Emperor wants me, let him pay me.", "Wolfgang Amadeus Mozart"],
   ["What a splendid life we shall lead!", "Wolfgang Amadeus Mozart"],
   ["The hour strikes. Farewell! We shall see each other again!", "Wolfgang Amadeus Mozart"],
@@ -314,23 +362,43 @@ export const quotes: readonly Quote[] = [
 const stride = 97
 
 /**
- * A song always opens with the same quote, and one by its own artist if they are on the list.
- * Each turn after that brings another, going round the whole list before any repeats.
+ * Every song has one quote of its own: the one matched to it by hand, or else one by its own artist,
+ * or else a steady pick. Each later turn brings another, going round the whole list.
  */
-export function quoteFor(track: Pick<TrackRecord, "id" | "artist">, turn = 0): Quote {
+export function quoteFor(track: Pick<TrackRecord, "id" | "title" | "artist" | "album">, turn = 0): Quote {
   let hash = 2166136261
   for (const char of track.id) hash = Math.imul(hash ^ char.charCodeAt(0), 16777619) >>> 0
-  if (turn === 0) {
-    const artist = track.artist.toLocaleLowerCase()
-    const own = quotes.filter(([, name]) => artist === name.toLocaleLowerCase() || artist.startsWith(`${name.toLocaleLowerCase()} `))
-    if (own.length > 0) return own[hash % own.length]
-  }
-  return quotes[((hash % quotes.length) + turn * stride) % quotes.length]
+  const artist = track.artist.toLocaleLowerCase()
+  const own = quotes.filter(([, name]) => artist === name.toLocaleLowerCase() || artist.startsWith(`${name.toLocaleLowerCase()} `))
+  const first = matchedQuote(track) ?? (own.length > 0 ? own[hash % own.length] : quotes[hash % quotes.length])
+  return quotes[(quotes.indexOf(first) + turn * stride) % quotes.length]
 }
 
-/** Long enough to read twice without rushing. */
-export function quoteSeconds([text]: Quote) {
-  return 7 + text.length * 0.06
+/** The hand-made match for this song, if there is one. */
+export function matchedQuote(track: Pick<TrackRecord, "title" | "artist" | "album">): Quote | null {
+  const title = songKey(track.title)
+  const artist = plain(track.artist)
+  const soundtrack = /\bfc 27\b/.test(plain(track.album))
+  const match = songQuotes.find(
+    ([song, artists]) =>
+      songKey(song) === title && (soundtrack || artists.split(", ").some((name) => ` ${artist} `.includes(` ${plain(name)} `))),
+  )
+  return match ? (quotes.find(([text]) => text === match[2]) ?? null) : null
+}
+
+/** "What You Want - Fcukers Remix" and "I Love Life (feat. RANI)" both come down to the plain title. */
+function songKey(title: string) {
+  return plain(title.replace(/\s*[([].*?[)\]]/g, "").replace(/\s+[-–]\s+.*$/, "")) || plain(title)
+}
+
+function plain(text: string) {
+  return text
+    .normalize("NFKD")
+    .replace(/[\u0300-\u036f'’]/g, "")
+    .toLocaleLowerCase()
+    .replaceAll("ø", "o")
+    .replace(/[^\p{L}\p{N}$]+/gu, " ")
+    .trim()
 }
 
 const quotesKey = "unclemelo-quotes"

@@ -106,28 +106,23 @@
   background: linear-gradient(0deg, rgba(11, 20, 44, 0.92) 12%, rgba(11, 20, 44, 0) 62%);
 }
 
-.quote-roll {
-  position: relative;
+.quote-space {
+  display: flex;
   min-height: calc(36vh - 26px);
-  margin: auto -20px 0;
-  overflow: hidden;
-  -webkit-mask-image: linear-gradient(0deg, transparent 0, #000 22px, #000 82%, transparent 100%);
-  mask-image: linear-gradient(0deg, transparent 0, #000 22px, #000 82%, transparent 100%);
+  flex-direction: column;
+  justify-content: flex-end;
+  margin-top: auto;
+  padding: 12px 0 14px;
 }
 
 .quote {
-  position: absolute;
-  right: 20px;
-  bottom: 22px;
-  left: 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
 }
 
 .quote-in {
-  animation: quote-in 1.5s cubic-bezier(0.25, 0.6, 0.2, 1) both;
-}
-
-.quote-out {
-  animation: quote-out 1.5s cubic-bezier(0.25, 0.6, 0.2, 1) both;
+  animation: quote-in 0.9s ease both;
 }
 
 .quote blockquote {
@@ -142,7 +137,6 @@
 }
 
 .quote figcaption {
-  margin-top: 8px;
   font-size: 15px;
   font-weight: 600;
   color: var(--accent);
@@ -153,20 +147,12 @@
   inset: 0;
   z-index: -10;
   pointer-events: none;
-  background: linear-gradient(0deg, #15366f 38%, rgba(21, 54, 111, 0.86) 54%, rgba(21, 54, 111, 0) 80%);
+  background: linear-gradient(0deg, #15366f 38%, rgba(21, 54, 111, 0.84) 58%, rgba(21, 54, 111, 0) 86%);
 }
 
 @keyframes quote-in {
   from {
     opacity: 0;
-    transform: translateY(calc(18vh + 20px));
-  }
-}
-
-@keyframes quote-out {
-  to {
-    opacity: 0;
-    transform: translateY(calc(-18vh - 20px));
   }
 }
 
@@ -431,10 +417,6 @@
 @media (prefers-reduced-motion: reduce) {
   .quote-in {
     animation: none;
-  }
-
-  .quote-out {
-    display: none;
   }
 
   .crate-sleeve,

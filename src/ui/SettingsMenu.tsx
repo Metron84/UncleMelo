@@ -15,6 +15,7 @@ type SettingsMenuProps = {
   busy?: boolean
   onRescan?: () => void
   onImport?: (list: FileList) => void
+  onSaveList?: () => void
   skipped?: string[]
   sessionOnly?: boolean
   crossfade?: number
@@ -29,6 +30,7 @@ export function SettingsMenu({
   busy = false,
   onRescan,
   onImport,
+  onSaveList,
   skipped = [],
   sessionOnly = false,
   crossfade = 6,
@@ -89,6 +91,11 @@ export function SettingsMenu({
                 }}
               />
             </>
+          )}
+          {onSaveList && (
+            <button type="button" className="mb-3 block h-11 text-body" onClick={onSaveList}>
+              Save my song list
+            </button>
           )}
           {onCrossfade && (
             <div className="mb-3">

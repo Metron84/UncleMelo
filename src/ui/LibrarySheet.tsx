@@ -22,6 +22,7 @@ import { genreScene, nameColour } from "../library/genre-art.ts"
 import type { TrackRecord } from "../library/types.ts"
 import { ReadingProgress } from "./ReadingProgress.tsx"
 import { Icon, glyph } from "./Mark.tsx"
+import { saveSongList } from "../library/song-list.ts"
 import { SettingsMenu, type HiddenTrack } from "./SettingsMenu.tsx"
 import { SongTile } from "./SongTile.tsx"
 import { navButton, phoneHeaderRows, phoneHeaderTop, phoneMiniPlayer, phoneRowHeight, phoneTileGap, phoneTileMinHeight, phoneTilePaddingX } from "./phone-layout.ts"
@@ -651,6 +652,7 @@ function PhoneNav({ panel, onSearch, onMixes }: { panel: LibraryPanelProps; onSe
         My mixes
       </button>
       <SettingsMenu
+        onSaveList={() => void saveSongList(panel.tracks)}
         bar
         busy={panel.busy}
         onRescan={panel.onRescan}

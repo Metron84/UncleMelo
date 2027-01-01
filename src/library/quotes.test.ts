@@ -1,13 +1,35 @@
 import { expect, test } from "vitest"
-import { quoteFor, quotes } from "./quotes.ts"
+import { matchedQuote, quoteFor, quotes } from "./quotes.ts"
+import { songList } from "./song-list.ts"
+import { songQuotes } from "./song-quotes.ts"
+import type { TrackRecord } from "./types.ts"
 
-test("a song keeps its quote", () => {
-  expect(quoteFor({ id: "abc123", artist: "Someone" })).toBe(quoteFor({ id: "abc123", artist: "Someone" }))
+const song = (title: string, artist: string, album = "", id = "abc123") => ({ id, title, artist, album })
+
+test("every matched song finds its own quote", () => {
+  for (const [title, artists, text] of songQuotes) expect(matchedQuote(song(title, artists))?.[0]).toBe(text)
+})
+
+test("matches survive remix names, guests and accents", () => {
+  expect(matchedQuote(song("What You Want - Fcukers Remix", "Angèle"))).not.toBeNull()
+  expect(matchedQuote(song("I Love Life (feat. RANI)", "Bakermat"))).not.toBeNull()
+  expect(matchedQuote(song("Calla - Montoya Remix", "Rubio"))).not.toBeNull()
+  expect(matchedQuote(song("Metamorphose", "Unknown", "EA SPORTS FC 27 - Official Soundtrack"))).not.toBeNull()
+})
+
+test("another artist's song of the same name is not matched", () => {
+  expect(matchedQuote(song("Starlight", "Muse"))).toBeNull()
+  expect(matchedQuote(song("Freedom", "George Michael"))).toBeNull()
 })
 
 test("an artist on the list speaks for their own song", () => {
-  expect(quoteFor({ id: "abc123", artist: "Bob Marley & The Wailers" })[1]).toBe("Bob Marley")
-  expect(quoteFor({ id: "x9", artist: "Prince" })[1]).toBe("Prince")
+  expect(quoteFor(song("Jamming", "Bob Marley & The Wailers"))[1]).toBe("Bob Marley")
+})
+
+test("a song keeps its quote, and asking for more goes through them all", () => {
+  const track = song("Any", "Someone")
+  expect(quoteFor(track)).toBe(quoteFor(track))
+  expect(new Set(quotes.map((_, turn) => quoteFor(track, turn)[0])).size).toBe(quotes.length)
 })
 
 test("no quote appears twice and all fit on a phone", () => {
@@ -15,8 +37,7 @@ test("no quote appears twice and all fit on a phone", () => {
   expect(quotes.every(([text]) => text.length <= 110)).toBe(true)
 })
 
-test("the roll goes through every quote before repeating", () => {
-  const song = { id: "abc123", artist: "Someone" }
-  const rolled = quotes.map((_, turn) => quoteFor(song, turn)[0])
-  expect(new Set(rolled).size).toBe(quotes.length)
+test("the song list has a line for each song", () => {
+  const track = { id: "1", title: "B", artist: "A", album: "C", year: 1999, duration: 1, genre: "Pop", decade: "1990s", collections: [], path: "x" } satisfies TrackRecord
+  expect(songList([track]).split("\n")[1]).toBe("A | B | C | 1999 | Pop")
 })
