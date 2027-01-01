@@ -11,6 +11,7 @@ import { NowPlaying } from "../ui/NowPlaying.tsx"
 import { Welcome } from "../ui/Welcome.tsx"
 import { applyTheme, readTheme, saveTheme, type ThemeName } from "./theme.ts"
 import { newMixId, useMixes } from "./useMixes.ts"
+import { setWorking } from "./updates.ts"
 import { useLibrary } from "./useLibrary.ts"
 import { usePlayback } from "./usePlayback.ts"
 
@@ -54,6 +55,8 @@ function Player({ shared }: { shared: boolean }) {
   const [queueOpen, setQueueOpen] = useState(false)
   const wide = useWideScreen()
   const library = useLibrary()
+  const { busy } = library
+  useEffect(() => setWorking(busy), [busy])
   const playback = usePlayback(library.handle, library.tracks, library.loseAccess, library.fileFor)
 
   function toggleTheme() {

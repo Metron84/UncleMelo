@@ -23,8 +23,9 @@ export default defineConfig({
         ],
       },
       workbox: {
+        importScripts: ["update-sw.js"],
         globPatterns: ["**/*.{js,css,html,svg,png,jpg,webp,ico,woff2}"],
-        globIgnores: ["**/*.{mp3,m4a,aac,flac,wav,ogg,opus,webm}", "stage/!(soul-01).webp"],
+        globIgnores: ["update-sw.js", "**/*.{mp3,m4a,aac,flac,wav,ogg,opus,webm}", "stage/!(soul-01).webp"],
         navigateFallback: "index.html",
         runtimeCaching: [
           {
