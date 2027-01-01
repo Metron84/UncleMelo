@@ -1,5 +1,6 @@
 import { expect, test } from "vitest"
 import { matchedQuote, quoteFor, quotes } from "./quotes.ts"
+import { libraryQuotes } from "./library-quotes.ts"
 import { songList } from "./song-list.ts"
 import { songQuotes } from "./song-quotes.ts"
 import type { TrackRecord } from "./types.ts"
@@ -18,7 +19,7 @@ test("matches survive remix names, guests and accents", () => {
 })
 
 test("another artist's song of the same name is not matched", () => {
-  expect(matchedQuote(song("Starlight", "Muse"))).toBeNull()
+  expect(matchedQuote(song("Starlight", "Nobody"))).toBeNull()
   expect(matchedQuote(song("Freedom", "George Michael"))).toBeNull()
 })
 
@@ -40,4 +41,12 @@ test("no quote appears twice and all fit on a phone", () => {
 test("the song list has a line for each song", () => {
   const track = { id: "1", title: "B", artist: "A", album: "C", year: 1999, duration: 1, genre: "Pop", decade: "1990s", collections: [], path: "x" } satisfies TrackRecord
   expect(songList([track]).split("\n")[1]).toBe("A | B | C | 1999 | Pop")
+})
+
+test("library songs find their own quote, by full or lead artist", () => {
+  expect(matchedQuote(song("Mrs. Robinson", "Simon & Garfunkel"))?.[1]).toBe("Marilyn Monroe")
+  expect(matchedQuote(song("Africa", "Toto"))?.[1]).toBe("Pelé")
+  expect(matchedQuote(song("It Wasn't Me", "Shaggy"))?.[1]).toBe("Diego Maradona")
+  const texts = new Set(quotes.map(([text]) => text))
+  expect(libraryQuotes.every(([text]) => texts.has(text))).toBe(true)
 })
