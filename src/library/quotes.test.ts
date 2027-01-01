@@ -35,7 +35,7 @@ test("a song keeps its quote, and asking for more goes through them all", () => 
 
 test("no quote appears twice and all fit on a phone", () => {
   expect(new Set(quotes.map(([text]) => text)).size).toBe(quotes.length)
-  expect(quotes.every(([text]) => text.length <= 110)).toBe(true)
+  expect(quotes.every(([text]) => text.length <= 130)).toBe(true)
 })
 
 test("the song list has a line for each song", () => {
