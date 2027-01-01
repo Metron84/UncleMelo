@@ -689,6 +689,20 @@ export function usePlayback(
     void goTo(choice.track, [choice.track], 0)
   }
 
+  /** What Uncle Melo would play, without playing it. */
+  function suggest(after: TrackRecord | null, library: readonly TrackRecord[]) {
+    const bias = { loved: lovedRef.current, hidden: hiddenRef.current }
+    return pickNext(after ?? currentRef.current, library, historyRef.current, modeRef.current, Date.now(), Math.random, bias)?.track ?? null
+  }
+
+  /** Starts with this song, then Uncle Melo carries on. */
+  function playPick(track: TrackRecord) {
+    clearPlans()
+    endlessRef.current = true
+    setEndless(true)
+    void goTo(track, [track], 0)
+  }
+
   function playList(list: TrackRecord[], at: number) {
     if (list.length === 0) return
     clearPlans()
@@ -935,6 +949,8 @@ export function usePlayback(
     history,
     cycleMode,
     letUncleChoose,
+    suggest,
+    playPick,
     endless,
     scope,
     shuffle: shuffle && !endless,

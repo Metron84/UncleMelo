@@ -2,11 +2,13 @@ import { useEffect, useState } from "react"
 import { stageShots, type ThemeId } from "../library/stage.ts"
 
 /** Full-size picture behind the player. A new song brings the next picture. */
-export function Stage({ songId, theme }: { songId: string | null; theme: ThemeId }) {
+export function Stage({ songId, theme, opening }: { songId: string | null; theme: ThemeId; opening?: { songId: string; src: string } | null }) {
+  const [openedWith] = useState(theme)
   const [seen, setSeen] = useState({ id: songId, turn: 0 })
   if (songId !== seen.id) setSeen({ id: songId, turn: seen.id === null ? seen.turn : seen.turn + 1 })
   const shots = stageShots(theme)
-  const shot = shots[seen.turn % shots.length]
+  // A song started from the opening screen keeps the picture it was shown with.
+  const shot = opening && opening.songId === songId && theme === openedWith ? { src: opening.src, scale: 1, origin: "50% 0%", light: null } : shots[seen.turn % shots.length]
   const upcoming = shots[(seen.turn + 1) % shots.length].src
 
   // Fetch the next picture early so it is ready when the song changes.

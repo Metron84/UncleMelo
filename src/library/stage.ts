@@ -53,6 +53,14 @@ export function stageShots(theme: ThemeId): StageShot[] {
   return shots
 }
 
+/** The opening picture belongs to the song, so the same song opens on the same picture. */
+export function openingPicture(songId: string, theme: ThemeId) {
+  const shots = stageShots(theme)
+  let hash = 2166136261
+  for (const char of songId) hash = Math.imul(hash ^ char.charCodeAt(0), 16777619) >>> 0
+  return shots[hash % shots.length].src
+}
+
 const themeKey = "unclemelo-pictures"
 
 export function readPictureTheme(): ThemeId {

@@ -48,6 +48,7 @@ function Player({ shared }: { shared: boolean }) {
     return initial
   })
   const [nowPlaying, setNowPlaying] = useState(false)
+  const [opening, setOpening] = useState<{ songId: string; src: string } | null>(null)
   const [focusToken, setFocusToken] = useState(0)
   const [toast, setToast] = useState(false)
   const [queueOpen, setQueueOpen] = useState(false)
@@ -231,6 +232,7 @@ function Player({ shared }: { shared: boolean }) {
 
   const player = (
     <NowPlaying
+      opening={opening}
       theme={theme}
       onToggleTheme={toggleTheme}
       mode={playback.mode}
@@ -283,9 +285,10 @@ function Player({ shared }: { shared: boolean }) {
     return (
       <>
         <Home
-          count={library.tracks.length}
-          onPlay={() => {
-            playback.letUncleChoose()
+          onSuggest={(after) => playback.suggest(after, library.tracks)}
+          onPlay={(track, src) => {
+            setOpening({ songId: track.id, src })
+            playback.playPick(track)
             show("library")
             if (!wide) setNowPlaying(true)
           }}

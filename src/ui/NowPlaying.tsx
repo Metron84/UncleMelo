@@ -11,6 +11,7 @@ import { SongQuote } from "./SongQuote.tsx"
 import { Stage } from "./Stage.tsx"
 
 type NowPlayingProps = {
+  opening?: { songId: string; src: string } | null
   theme: ThemeName
   onToggleTheme: () => void
   mode: ListeningMode
@@ -64,6 +65,7 @@ function formatTime(seconds: number) {
 }
 
 export function NowPlaying({
+  opening,
   theme,
   onToggleTheme,
   mode,
@@ -122,7 +124,7 @@ export function NowPlaying({
       className={`relative isolate mx-auto flex w-full flex-col overflow-hidden bg-bg px-5 text-text ${onClose ? "h-dvh max-w-none" : "min-h-dvh max-w-[480px]"}`}
       style={{ paddingTop: "calc(env(safe-area-inset-top, 0px) + 8px)", paddingBottom: "calc(env(safe-area-inset-bottom, 0px) + 16px)" }}
     >
-      <Stage songId={track?.id ?? null} theme={look} />
+      <Stage songId={track?.id ?? null} theme={look} opening={opening} />
       {quoting && <div className="quote-shade" aria-hidden="true" />}
       <header className="flex h-12 items-center justify-between">
         {onClose ? (

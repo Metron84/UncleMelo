@@ -1,27 +1,69 @@
-import { GlassBar, PlayRound, Wordmark, glyph } from "./Mark.tsx"
+import { useState } from "react"
+import { quoteFor } from "../library/quotes.ts"
+import { openingPicture, readPictureTheme } from "../library/stage.ts"
+import type { TrackRecord } from "../library/types.ts"
+import { GlassBar, Icon, PlayRound, Wordmark, glyph } from "./Mark.tsx"
 
-export function Home({ count, onPlay, onLibrary, onMix, resume }: { count: number; onPlay: () => void; onLibrary: () => void; onMix: () => void; resume: { title: string; open: () => void } | null }) {
+type HomeProps = {
+  /** Uncle Melo's pick, never the song already on show. */
+  onSuggest: (after: TrackRecord | null) => TrackRecord | null
+  onPlay: (track: TrackRecord, picture: string) => void
+  onLibrary: () => void
+  onMix: () => void
+  resume: { title: string; open: () => void } | null
+}
+
+/** The app opens on a song: its picture, its quote, and play. Every visit brings a different one. */
+export function Home({ onSuggest, onPlay, onLibrary, onMix, resume }: HomeProps) {
+  const [pick, setPick] = useState(() => onSuggest(null))
+  const [theme] = useState(readPictureTheme)
+  const picture = openingPicture(pick?.id ?? "", theme)
+  const quote = pick ? quoteFor(pick) : null
+
   return (
-    <main data-theme="night" className="home relative isolate flex h-dvh flex-col overflow-hidden bg-bg px-5 text-text lg:px-14" style={{ paddingTop: "calc(env(safe-area-inset-top, 0px) + 18px)", paddingBottom: "calc(env(safe-area-inset-bottom, 0px) + 22px)" }}>
-      <div className="pointer-events-none absolute inset-0 -z-10 overflow-hidden" aria-hidden="true">
-        <img src="/stage/soul-01.webp" alt="" className="home-picture" />
-        <div className="home-shade absolute inset-0" />
+    <main data-theme="night" className="opening">
+      <div className="opening-picture" aria-hidden="true">
+        <img
+          key={picture}
+          src={picture}
+          alt=""
+          onError={(event) => {
+            if (!event.currentTarget.src.endsWith("/stage/soul-01.webp")) event.currentTarget.src = "/stage/soul-01.webp"
+          }}
+        />
       </div>
       <Wordmark />
-      <div className="mt-auto lg:my-auto lg:max-w-[560px]">
-        <h1 className="text-[42px] font-semibold leading-[1.04] lg:text-[84px] lg:leading-none">The stage is yours</h1>
-        <p className="mb-6 mt-3 max-w-[34ch] text-[17px] leading-[1.45] text-muted lg:text-[20px]">Press play and Uncle Melo picks from your {count.toLocaleString("en")} songs.</p>
-        <PlayRound label="Play something" onClick={onPlay} disabled={count === 0} />
-        <div className="mt-6 lg:max-w-[400px]">
+      <div className="opening-words">
+        {pick && quote && (
+          <div key={pick.id} className="quote-in" aria-live="polite">
+            <figure>
+              <blockquote className={quote[0].length <= 48 ? "opening-short" : quote[0].length <= 84 ? "opening-medium" : "opening-long"}>“{quote[0]}”</blockquote>
+              <figcaption>{quote[1]}</figcaption>
+            </figure>
+            <div className="opening-song">
+              <p>Uncle Melo’s pick</p>
+              <h1>{pick.title}</h1>
+              <p>{pick.artist}</p>
+            </div>
+          </div>
+        )}
+        <div className="flex items-center justify-between gap-3">
+          <PlayRound label="Play it" onClick={() => pick && onPlay(pick, picture)} disabled={!pick} />
+          <button type="button" className="glass flex h-12 items-center gap-2 rounded-full px-5 text-[15px] font-semibold disabled:opacity-50" onClick={() => setPick(onSuggest(pick))} disabled={!pick}>
+            <Icon size={18}>{glyph.again}</Icon>
+            Pick another
+          </button>
+        </div>
+        <div className="mt-5">
           <GlassBar
             items={[
-              { label: "Pick a genre", icon: glyph.grid, onClick: onLibrary },
-              { label: "Make a mix", icon: glyph.mix, onClick: onMix, disabled: count === 0 },
+              { label: "All my songs", icon: glyph.grid, onClick: onLibrary },
+              { label: "Make a mix", icon: glyph.mix, onClick: onMix, disabled: !pick },
             ]}
           />
         </div>
         {resume && (
-          <button type="button" className="mt-3 block h-11 max-w-full truncate text-left text-[15px] text-muted underline underline-offset-4" onClick={resume.open}>
+          <button type="button" className="mt-2 block h-11 max-w-full truncate text-left text-[15px] text-muted underline underline-offset-4" onClick={resume.open}>
             Back to {resume.title}
           </button>
         )}

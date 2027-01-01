@@ -37,6 +37,7 @@ export const glyph = {
   folder: <path d="M3.5 18.5v-13h6l2 2.5h9v10.5z" />,
   phone: <path d="M8 3h8a1.5 1.5 0 0 1 1.5 1.5v15A1.5 1.5 0 0 1 16 21H8a1.5 1.5 0 0 1-1.5-1.5v-15A1.5 1.5 0 0 1 8 3zM12 7.5v6M9 10.5h6" />,
   laptop: <path d="M5 5.5h14v10H5zM2.5 19h19" />,
+  again: <path d="M20 11a8 8 0 1 0-2.3 6.2M20 5v6h-6" />,
   plus: <path d="M12 5v14M5 12h14" />,
   tick: <path d="M5 12.5l4.5 4.5L19 7.5" />,
   addToMix: <path d="M4 6h12M4 11h8M4 16h6M17 11.500v9M12.500 16h9" />,
